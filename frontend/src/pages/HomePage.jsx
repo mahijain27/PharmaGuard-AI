@@ -1,130 +1,69 @@
-import { Link } from 'react-router-dom'
-import { useApiStatus } from '../hooks/useApiStatus'
-import { getHistoryStats } from '../utils/history'
+import { Link, useOutletContext } from 'react-router-dom'
 import MedicineScene from '../components/visuals/MedicineScene'
+import { getHistoryStats } from '../utils/history'
 
-const MODEL_CARDS = [
-  {
-    name: 'Random Forest',
-    task: 'Drug batch classification',
-    detail: 'Evaluate supply-chain metadata, packaging integrity, cold-chain conditions and distributor information.',
-    to: '/verify',
-    cta: 'Verify a batch',
-    key: 'random_forest',
-    symbol: 'batch',
-  },
-  {
-    name: 'Isolation Forest',
-    task: 'Transaction anomaly detection',
-    detail: 'Identify unusual distribution patterns across delivery times, order quantities, prices and route deviations.',
-    to: '/anomaly',
-    cta: 'Scan a transaction',
-    key: 'isolation_forest',
-    symbol: 'chain',
-  },
-  {
-    name: 'CNN Vision',
-    task: 'Packaging image classification',
-    detail: 'An experimental image classifier trained on synthetic packaging samples. Available through the optional backend API.',
-    key: 'cnn',
-    symbol: 'vision',
-  },
+const models = [
+  ['random_forest', 'Batch classification', 'Random Forest'],
+  ['isolation_forest', 'Distribution anomalies', 'Isolation Forest'],
+  ['cnn', 'Packaging imaging', 'CNN · Optional API'],
 ]
 
-const PIPELINE_STEPS = [
-  { label: 'Submit data', detail: 'Enter batch or transaction details.', symbol: 'input' },
-  { label: 'Engineer features', detail: 'Calculate trust and logistics indicators.', symbol: 'features' },
-  { label: 'ML inference', detail: 'Analyze features with the trained model.', symbol: 'inference' },
-  { label: 'Review results', detail: 'Inspect the prediction and computed features.', symbol: 'review' },
-]
+function ModelReadiness() {
+  const { status, models: loaded } = useOutletContext()
 
-function Arrow() {
-  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
-}
-
-function ModelSymbol({ kind }) {
-  return <div className={`model-symbol symbol-${kind}`} aria-hidden="true"><i/><i/><i/><i/></div>
-}
-
-function LiveStatus({ loaded, status, label }) {
-  const state = status === null ? 'Checking' : loaded ? 'Ready' : 'Unavailable'
-  return <span className="live-status"><i className={loaded ? 'ready' : ''} />{label}<span className="live-status-value">{state}</span></span>
+  return (
+    <aside className="readiness" aria-labelledby="readiness-title">
+      <h2 id="readiness-title">Model availability</h2>
+      <dl>
+        {models.map(([key, label, method]) => (
+          <div key={key}>
+            <dt>{label}<small>{method}</small></dt>
+            <dd className={loaded[key] ? 'ready' : ''}>
+              <span aria-hidden="true" />
+              {status === null ? 'Checking' : loaded[key] ? 'Ready' : 'Unavailable'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  )
 }
 
 export default function HomePage() {
-  const { status, models } = useApiStatus()
-  const stats = getHistoryStats()
+  const { total } = getHistoryStats()
 
   return (
-    <div className="home-page">
-      <section className="hero-section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 hero-layout">
-          <div className="hero-copy">
-            <div className="hero-kicker"><span /> Pharmaceutical intelligence</div>
-            <h1>Protect the integrity<br className="hidden lg:block" /> of every <span>medicine.</span></h1>
-            <p>AI-powered batch verification and supply-chain anomaly detection. Identify suspicious patterns, understand the evidence, and review results with confidence.</p>
-            <div className="hero-actions">
-              <Link to="/verify" className="btn-primary hero-primary">Verify a drug batch <Arrow /></Link>
-              <Link to="/anomaly" className="btn-ghost hero-secondary">Scan a transaction <Arrow /></Link>
-            </div>
-            <div className="hero-note">Research prototype · Models trained on synthetic data</div>
+    <div className="shell overview">
+      <section className="overview-lead" aria-labelledby="overview-title">
+        <div className="editorial">
+          <p className="label section-id"><i aria-hidden="true" /> Pharmaceutical intelligence</p>
+          <h1 id="overview-title">Examine the<br /><em>evidence.</em></h1>
+          <p className="intro">Screen pharmaceutical batches and distribution records for irregularities. Follow each model finding back to the submitted evidence.</p>
+          <div className="lead-actions">
+            <Link className="action action-primary" to="/verify">Review a batch <span className="arrow" aria-hidden="true" /></Link>
+            <Link className="text-link" to="/anomaly">Scan a transaction <span className="arrow" aria-hidden="true" /></Link>
           </div>
-          <MedicineScene />
+          <p className="research-note"><span className="registration-mark" aria-hidden="true" /> Research workspace · Synthetic training data</p>
         </div>
+        <MedicineScene />
       </section>
-
-      <section className="system-strip" aria-label="Backend model availability">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 system-layout">
-          <div className="system-title"><i className={status === 'ok' ? 'ready' : ''}/><strong>System status</strong><span>{status === 'ok' ? 'API online' : status === 'offline' ? 'API unreachable' : status === 'degraded' ? 'Degraded' : 'Checking…'}</span></div>
-          <LiveStatus loaded={models.random_forest} status={status} label="Random Forest" />
-          <LiveStatus loaded={models.isolation_forest} status={status} label="Isolation Forest" />
-          <LiveStatus loaded={models.cnn} status={status} label="CNN Vision" />
+      <section className="overview-index" aria-labelledby="index-title">
+        <div className="work-index">
+          <h2 id="index-title">Investigation desk</h2>
+          <Link className="index-row" to="/verify">
+            <div><strong>Batch authenticity</strong><span>Packaging integrity, supplier data and handling conditions.</span></div>
+            <span className="arrow index-arrow" aria-hidden="true" />
+          </Link>
+          <Link className="index-row" to="/anomaly">
+            <div><strong>Distribution anomalies</strong><span>Delivery patterns, transaction values and route deviations.</span></div>
+            <span className="arrow index-arrow" aria-hidden="true" />
+          </Link>
+          <Link className="index-row" to="/dashboard">
+            <div><strong>Case log</strong><span>{total ? `${total} saved ${total === 1 ? 'check' : 'checks'} on this device.` : 'Review results saved on this device.'}</span></div>
+            <span className="arrow index-arrow" aria-hidden="true" />
+          </Link>
         </div>
-      </section>
-
-      {stats.total > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
-          <div className="activity-strip card">
-            <div><p className="text-sm text-slate-400">Saved checks on this device</p><p className="font-display text-2xl text-slate-100 font-semibold">{stats.total} total</p></div>
-            <div className="activity-count"><strong>{stats.batchTotal}</strong><span>Batches</span></div>
-            <div className="activity-count"><strong>{stats.transactionTotal}</strong><span>Transactions</span></div>
-            <div className="activity-count"><strong className="text-rose-400">{stats.counterfeits}</strong><span>Flagged batches</span></div>
-            <div className="activity-count"><strong className="text-amber-400">{stats.anomalies}</strong><span>Anomalies</span></div>
-            <Link to="/dashboard" className="model-link">View dashboard <Arrow /></Link>
-          </div>
-        </section>
-      )}
-
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 content-section">
-        <div className="section-heading">
-          <h2>Detection capabilities</h2>
-          <p>Three specialized models for pharmaceutical risk screening.</p>
-        </div>
-        <div className="model-grid">
-          {MODEL_CARDS.map(m => (
-            <article key={m.name} className="card model-card">
-              <div className="model-top"><ModelSymbol kind={m.symbol}/><span className="model-state"><i className={models[m.key] ? 'ready' : ''}/>{status === null ? 'Checking' : models[m.key] ? 'Model loaded' : m.key === 'cnn' ? 'Optional model' : 'Unavailable'}</span></div>
-              <h3>{m.task}</h3>
-              <span className="model-name">{m.name}</span>
-              <p>{m.detail}</p>
-              {m.to ? <Link to={m.to} className="model-link">{m.cta} <Arrow /></Link> : <span className="model-note">API only · Experimental</span>}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="pipeline-section">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 content-section">
-          <div className="section-heading"><h2>How a check works</h2><p>From the submitted record to a reviewable prediction.</p></div>
-          <div className="pipeline-grid">
-            {PIPELINE_STEPS.map((step, i) => (
-              <article key={step.label} className="pipeline-card">
-                <div className="pipeline-mark"><ModelSymbol kind={step.symbol}/>{i < PIPELINE_STEPS.length - 1 && <div className="pipeline-connector"/>}</div>
-                <h3>{step.label}</h3><p>{step.detail}</p>
-              </article>
-            ))}
-          </div>
-        </div>
+        <ModelReadiness />
       </section>
     </div>
   )
