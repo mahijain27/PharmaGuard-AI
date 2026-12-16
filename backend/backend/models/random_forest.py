@@ -104,7 +104,7 @@ class RandomForestAuthenticator:
         axes[1].legend(facecolor='#161b22', labelcolor='white')
         if self.feature_names:
             importances = pd.Series(
-                self.model.feature_importances_, index=self.feature_names
+                getattr(self.model,"estimator",self.model).feature_importances_, index=self.feature_names
             ).sort_values(ascending=True).tail(12)
             axes[2].barh(importances.index, importances.values, color='#3fb950')
             axes[2].set_title('Top Feature Importances', color='white', fontsize=13)

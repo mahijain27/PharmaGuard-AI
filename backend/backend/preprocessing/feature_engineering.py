@@ -75,16 +75,11 @@ class PharmaPreprocessor:
         train, test, y_train, y_test = train_test_split(
             df[BATCH_FEATURE_ORDER], y, test_size=0.2, random_state=42, stratify=y
         )
-        X_train = self.scaler.fit_transform(self.imputer_class.fit_transform(train))
-        X_test = self.scaler.transform(self.imputer_class.transform(test))
+        return train, test, y_train, y_test, self.feature_columns
 
-        print(f"    Train: {X_train.shape}  |  Test: {X_test.shape}")
-        os.makedirs(_MODELS_DIR, exist_ok=True)
-        joblib.dump(self.scaler,        SCALER_CLASS_PATH)
+    def save_classification(self):
+        joblib.dump(self.scaler, SCALER_CLASS_PATH)
         joblib.dump(self.imputer_class, IMPUTER_CLASS_PATH)
-        print(f"    [✓] Saved scaler + imputer (classification) -> trained_models/")
-
-        return X_train, X_test, y_train, y_test, self.feature_columns
 
     # ─────────────────────────────────────────────
     #  Anomaly Detection Pipeline
@@ -96,17 +91,20 @@ class PharmaPreprocessor:
         X = df.drop(columns=[c for c in ['transaction_id', 'is_anomaly'] if c in df.columns])
 
         X['delivery_efficiency'] = X['order_quantity'] / (X['delivery_time_hours'] + 1)
-        X['cost_per_unit']       = X['invoice_amount_usd'] / (X['order_quantity'] + 1)
+        X['cost_per_unit']       = X['invoice_amount_usd'] / X['order_quantity'].clip(lower=1)
         X['risk_score']          = (
             X['return_rate_pct'] * 0.3 +
             X['complaint_count'] * 0.4 +
             X['route_deviation_km'] * 0.3
         )
 
-        train, test, _, y_test = train_test_split(
+        train, test, labels_train, y_test = train_test_split(
             X[TRANSACTION_FEATURE_ORDER], labels, test_size=0.2, random_state=42, stratify=labels
         )
+        train, val, _, self.val_labels = train_test_split(
+            train, labels_train, test_size=.2, stratify=labels_train, random_state=42)
         X_train = self.minmax_scaler.fit_transform(self.imputer_anom.fit_transform(train))
+        self.validation = self.minmax_scaler.transform(self.imputer_anom.transform(val))
         X_test = self.minmax_scaler.transform(self.imputer_anom.transform(test))
         os.makedirs(_MODELS_DIR, exist_ok=True)
         joblib.dump(self.minmax_scaler, SCALER_ANOM_PATH)
@@ -167,7 +165,7 @@ class PharmaPreprocessor:
         imputer = joblib.load(IMPUTER_ANOM_PATH)
 
         delivery_efficiency = raw['order_quantity'] / (raw['delivery_time_hours'] + 1)
-        cost_per_unit       = raw['invoice_amount_usd'] / (raw['order_quantity'] + 1)
+        cost_per_unit       = raw['invoice_amount_usd'] / max(raw['order_quantity'],1)
         risk_score          = (
             raw['return_rate_pct'] * 0.3 +
             raw['complaint_count'] * 0.4 +

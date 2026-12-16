@@ -100,7 +100,7 @@ def models_info():
             "output":      "prediction (0/1), confidence, risk_level",
             "loaded":      ModelStore.rf_model is not None,
             "algorithm":   "200-tree Random Forest, class_weight=balanced",
-            "performance": "Accuracy ~95%, ROC-AUC ~0.97 (5-fold CV)",
+            "performance": "See synthetic holdout report",
         },
         {
             "name":        "Isolation Forest",
@@ -109,8 +109,8 @@ def models_info():
             "input":       "8 transaction fields",
             "output":      "prediction (0/1), anomaly_score, risk_level",
             "loaded":      ModelStore.iso_model is not None,
-            "algorithm":   "200-tree Isolation Forest, contamination=0.06",
-            "performance": "ROC-AUC ~0.90 (5-fold CV)",
+            "algorithm":   "200-tree Isolation Forest, validation-selected contamination",
+            "performance": "See synthetic holdout report",
         },
         {
             "name":        "CNN (Convolutional Neural Network)",

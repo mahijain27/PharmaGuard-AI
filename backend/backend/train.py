@@ -1,10 +1,24 @@
 import os
+import json
+from pathlib import Path
+from sklearn.metrics import (
+    classification_report,
+    confusion_matrix,
+    average_precision_score,
+    brier_score_loss,
+    f1_score,
+    roc_auc_score,
+)
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.frozen import FrozenEstimator
 import sys
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-os.chdir(ROOT)   # os.chdir is fine in a one-shot script (not in a server)
+os.chdir(ROOT)  # os.chdir is fine in a one-shot script (not in a server)
 
 TRAINED_DIR = os.path.join(ROOT, "trained_models")
 os.makedirs(TRAINED_DIR, exist_ok=True)
@@ -15,6 +29,18 @@ from models.isolation_forest import DistributionAnomalyDetector
 from models.cnn_model import generate_packaging_images, train_cnn, TF_AVAILABLE
 
 
+def metrics(y, pred, scores):
+    return dict(
+        rows=len(y),
+        confusion_matrix=confusion_matrix(y, pred).tolist(),
+        classification=classification_report(
+            y, pred, output_dict=True, zero_division=0
+        ),
+        roc_auc=roc_auc_score(y, scores),
+        average_precision=average_precision_score(y, scores),
+    )
+
+
 def run_pipeline(run_cnn=True, cnn_epochs=15):
     print("\n" + "=" * 60)
     print("  Pharma Authenticity — Model Training")
@@ -23,7 +49,7 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
 
     # ── Step 1: Datasets ─────────────────────────────────────────
     print("\n[1/4] Generating datasets...")
-    supply_df  = generate_supply_chain_data(n_samples=2000)
+    supply_df = generate_supply_chain_data(n_samples=2000)
     anomaly_df = generate_anomaly_data(n_samples=1500)
 
     # ── Step 2: Preprocessing ────────────────────────────────────
@@ -31,25 +57,87 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
     # so each gets its own imputer that gets saved to its own file.
     print("\n[2/4] Preprocessing (classification pipeline)...")
     from preprocessing.feature_engineering import PharmaPreprocessor
-    prep_class = PharmaPreprocessor()   # owns imputer_classification + scaler_classification
-    X_train, X_test, y_train, y_test, features = prep_class.preprocess_supply_chain(supply_df)
+
+    prep_class = (
+        PharmaPreprocessor()
+    )  # owns imputer_classification + scaler_classification
+    X_train, X_test, y_train, y_test, features = prep_class.preprocess_supply_chain(
+        supply_df
+    )
 
     print("\n[2b/4] Preprocessing (anomaly pipeline)...")
-    prep_anom = PharmaPreprocessor()    # owns imputer_anomaly + scaler_anomaly
+    prep_anom = PharmaPreprocessor()  # owns imputer_anomaly + scaler_anomaly
     X_anom, X_holdout, anom_labels, _ = prep_anom.preprocess_anomaly(anomaly_df)
 
     print("\n[3/4] Training Random Forest...")
     rf = RandomForestAuthenticator()
-    rf.train(X_train, y_train, feature_names=features)
+    fit, cal, target, cal_target = train_test_split(
+        X_train, y_train, stratify=y_train, test_size=0.2, random_state=42
+    )
+    pipeline = Pipeline(
+        [
+            ("imputer", prep_class.imputer_class),
+            ("scaler", prep_class.scaler),
+            ("forest", rf.model),
+        ]
+    )
+    search = GridSearchCV(
+        pipeline,
+        {"forest__max_depth": [8, 12], "forest__min_samples_leaf": [2, 6]},
+        scoring="average_precision",
+        cv=StratifiedKFold(5, shuffle=True, random_state=42),
+    )
+    search.fit(fit, target)
+    best = search.best_estimator_
+    prep_class.imputer_class, prep_class.scaler, forest = (
+        best.steps[0][1],
+        best.steps[1][1],
+        best.steps[2][1],
+    )
+    prep_class.save_classification()
+    rf.feature_names = features
+    rf.model = CalibratedClassifierCV(FrozenEstimator(forest), method="sigmoid")
+    rf.model.fit(best[:-1].transform(cal), cal_target)
+    X_test = best[:-1].transform(X_test)
     y_pred_rf, y_proba_rf, acc_rf, auc_rf = rf.evaluate(X_test, y_test)
     rf.save(path=os.path.join(TRAINED_DIR, "random_forest_model.pkl"))
 
     # ── Step 4: Isolation Forest ──────────────────────────────────
     print("\n[4/4] Training Isolation Forest...")
-    detector = DistributionAnomalyDetector(contamination=0.06)
-    detector.fit(X_anom)
+    candidates = {}
+    for fraction in [0.03, 0.06, 0.09]:
+        candidate = DistributionAnomalyDetector(contamination=fraction).fit(X_anom)
+        score = f1_score(prep_anom.val_labels, candidate.predict(prep_anom.validation))
+        candidates[fraction] = (score, candidate)
+    _, detector = max(candidates.values(), key=lambda item: item[0])
     preds_iso, scores_iso, auc_iso = detector.evaluate(X_holdout, anom_labels)
     detector.save(path=os.path.join(TRAINED_DIR, "isolation_forest_model.pkl"))
+
+    report = dict(
+        source="synthetic",
+        split_seed=42,
+        random_forest=dict(
+            fit=len(fit),
+            calibration=len(cal),
+            parameters=search.best_params_,
+            cv_average_precision=search.best_score_,
+            brier=brier_score_loss(y_test, y_proba_rf),
+            **metrics(y_test, y_pred_rf, y_proba_rf),
+        ),
+        isolation_forest=dict(
+            fit=len(X_anom),
+            validation=len(prep_anom.validation),
+            validation_f1={str(k): v[0] for k, v in candidates.items()},
+            contamination=detector.contamination,
+            **metrics(anom_labels, preds_iso, -scores_iso),
+        ),
+    )
+    Path("evaluation").mkdir(exist_ok=True)
+    Path("evaluation/report.json").write_text(
+        json.dumps(report, indent=2, allow_nan=False) + "\n"
+    )
+    rf.plot_results(X_test, y_test, y_pred_rf, y_proba_rf)
+    detector.plot_results(X_holdout, anom_labels, preds_iso, scores_iso)
 
     # ── Optional: CNN ─────────────────────────────────────────────
     if run_cnn and TF_AVAILABLE:
@@ -58,7 +146,7 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
         cnn_model, _ = train_cnn(
             data_dir=data_dir,
             epochs=cnn_epochs,
-            save_path=os.path.join(TRAINED_DIR, "cnn_model.keras")
+            save_path=os.path.join(TRAINED_DIR, "cnn_model.keras"),
         )
     elif run_cnn:
         print("\n[!] TensorFlow not installed — skipping CNN training.")
@@ -71,6 +159,7 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
     print(f"  Isolation Forest — AUC: {auc_iso:.4f}")
     print(f"  All artifacts saved to: {TRAINED_DIR}/")
     print("=" * 60 + "\n")
+
 
 if __name__ == "__main__":
     run_pipeline()
