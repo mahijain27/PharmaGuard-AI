@@ -58,7 +58,7 @@ class BatchResponse(BaseModel):
 # ─────────────────────────────────────────────────────────────
 #  TRANSACTION (Isolation Forest) — Request
 # ─────────────────────────────────────────────────────────────
-class TransactionRequest(BaseModel):
+class TransactionRequest(BaseModel, allow_inf_nan=False):
     order_quantity:         float = Field(..., ge=0,   description="Units ordered",                    json_schema_extra={"example": 480.0})
     delivery_time_hours:    float = Field(..., ge=0,   description="Delivery time in hours",           json_schema_extra={"example": 22.5})
     invoice_amount_usd:     float = Field(..., ge=0,   description="Invoice value in USD",             json_schema_extra={"example": 9800.0})

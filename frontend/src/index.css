@@ -302,3 +302,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important;}
 }
+
+.hero-actions a:focus-visible, .model-link:focus-visible {
+  outline: 3px solid #84f4da;
+  outline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .system-layout, .pipeline-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-status { justify-content: space-between; min-height: 32px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions a { justify-content: center; min-height: 44px; }
+  .data-row { gap: 12px; flex-wrap: wrap; }
+  .data-val { overflow-wrap: anywhere; }
+  input, select { font-size: 16px; }
+}

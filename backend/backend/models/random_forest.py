@@ -65,12 +65,10 @@ class RandomForestAuthenticator:
         return scores
 
     def predict_single(self, X_scaled: np.ndarray) -> dict:
-        """
-        API inference method.
-        FIX Bug A: confidence = probability of the PREDICTED class,
-        so a 100% genuine prediction shows confidence=1.0, not 0.0.
-        """
-        proba      = self.model.predict_proba(X_scaled)[0]   # [p_genuine, p_counterfeit]
+        return self.format_prediction(self.model.predict_proba(X_scaled)[0])
+
+    @staticmethod
+    def format_prediction(proba):
         prediction = int(np.argmax(proba))                    # 0=genuine, 1=counterfeit
         confidence = round(float(proba[prediction]), 4)       # prob of whichever class won
 
