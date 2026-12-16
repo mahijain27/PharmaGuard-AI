@@ -12,8 +12,12 @@ const client = axios.create({
 client.interceptors.response.use(
   (res) => res,
   (err) => {
+    const detail = err.response?.data?.detail
+    const validationMessage = Array.isArray(detail)
+      ? detail.map(item => `${item.loc?.slice(1).join(" · ") || "Input"}: ${item.msg}`).join("; ")
+      : typeof detail === "string" ? detail : null
     const message =
-      err.response?.data?.detail ||
+      validationMessage ||
       err.response?.data?.message ||
       (err.code === 'ECONNABORTED' ? 'Request timed out. Is the backend running?' : null) ||
       (err.code === 'ERR_NETWORK' ? 'Cannot reach the API server. Check that the backend is running on ' + BASE_URL : null) ||

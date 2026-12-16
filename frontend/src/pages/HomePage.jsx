@@ -1,177 +1,127 @@
 import { Link } from 'react-router-dom'
 import { useApiStatus } from '../hooks/useApiStatus'
 import { getHistoryStats } from '../utils/history'
-import { useState, useEffect } from 'react'
+import MedicineScene from '../components/visuals/MedicineScene'
 
 const MODEL_CARDS = [
   {
     name: 'Random Forest',
-    task: 'Batch authenticity classification',
-    detail: '200-tree ensemble trained on 18 supply chain features — checksum integrity, cold-chain logs, distributor verification, and pricing deviation.',
+    task: 'Drug batch classification',
+    detail: 'Evaluate supply-chain metadata, packaging integrity, cold-chain conditions and distributor information.',
     to: '/verify',
-    cta: 'Run verification',
-    metric: '~95% accuracy',
+    cta: 'Verify a batch',
+    key: 'random_forest',
+    symbol: 'batch',
   },
   {
     name: 'Isolation Forest',
-    task: 'Distribution anomaly detection',
-    detail: 'Unsupervised outlier detection across order volume, delivery timing, invoice value, and route deviation in real transactions.',
+    task: 'Transaction anomaly detection',
+    detail: 'Identify unusual distribution patterns across delivery times, order quantities, prices and route deviations.',
     to: '/anomaly',
-    cta: 'Scan transaction',
-    metric: '~0.90 ROC-AUC',
+    cta: 'Scan a transaction',
+    key: 'isolation_forest',
+    symbol: 'chain',
   },
   {
     name: 'CNN Vision',
-    task: 'Packaging image authentication',
-    detail: 'Convolutional network inspects packaging photographs for print quality, seal placement, and label consistency markers.',
-    to: '/verify',
-    cta: 'Coming online',
-    metric: 'In training',
+    task: 'Packaging image classification',
+    detail: 'An experimental image classifier trained on synthetic packaging samples. Available through the optional backend API.',
+    key: 'cnn',
+    symbol: 'vision',
   },
 ]
 
 const PIPELINE_STEPS = [
-  { label: 'Input', detail: 'Batch metadata or transaction record submitted via form' },
-  { label: 'Feature engineering', detail: 'Trust score, cold-chain flags, and risk ratios computed' },
-  { label: 'Inference', detail: 'Scaled vector passed to the trained model' },
-  { label: 'Verdict', detail: 'Label, confidence, and risk tier returned' },
+  { label: 'Submit data', detail: 'Enter batch or transaction details.', symbol: 'input' },
+  { label: 'Engineer features', detail: 'Calculate trust and logistics indicators.', symbol: 'features' },
+  { label: 'ML inference', detail: 'Analyze features with the trained model.', symbol: 'inference' },
+  { label: 'Review results', detail: 'Inspect the prediction and computed features.', symbol: 'review' },
 ]
+
+function Arrow() {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+}
+
+function ModelSymbol({ kind }) {
+  return <div className={`model-symbol symbol-${kind}`} aria-hidden="true"><i/><i/><i/><i/></div>
+}
+
+function LiveStatus({ loaded, status, label }) {
+  const state = status === null ? 'Checking' : loaded ? 'Ready' : 'Unavailable'
+  return <span className="live-status"><i className={loaded ? 'ready' : ''} />{label}<span className="live-status-value">{state}</span></span>
+}
 
 export default function HomePage() {
   const { status, models } = useApiStatus()
-  const [stats, setStats] = useState(null)
-
-  useEffect(() => {
-    setStats(getHistoryStats())
-  }, [])
+  const stats = getHistoryStats()
 
   return (
-    <div>
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="border-b border-navy-700 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-teal-500/[0.04] via-transparent to-transparent pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24 relative">
-          <p className="text-xs font-mono text-teal-500 uppercase tracking-widest mb-4">
-            Supply chain security · ML inference
-          </p>
-          <h1 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl text-slate-100 leading-[1.05] max-w-3xl">
-            Verify a batch.<br />
-            Scan a transaction.<br />
-            <span className="text-teal-400">Catch it before it ships.</span>
-          </h1>
-          <p className="mt-6 text-base text-slate-400 max-w-xl leading-relaxed">
-            PharmaGuard AI runs supply chain metadata and transaction records through trained
-            classifiers to flag counterfeit batches and anomalous distribution activity —
-            in under a second, with full feature-level transparency.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/verify" className="btn-primary">
-              Verify a drug batch
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-              </svg>
-            </Link>
-            <Link to="/anomaly" className="btn-ghost border border-navy-700">
-              Scan a transaction
-            </Link>
+    <div className="home-page">
+      <section className="hero-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 hero-layout">
+          <div className="hero-copy">
+            <div className="hero-kicker"><span /> Pharmaceutical intelligence</div>
+            <h1>Protect the integrity<br className="hidden lg:block" /> of every <span>medicine.</span></h1>
+            <p>AI-powered batch verification and supply-chain anomaly detection. Identify suspicious patterns, understand the evidence, and review results with confidence.</p>
+            <div className="hero-actions">
+              <Link to="/verify" className="btn-primary hero-primary">Verify a drug batch <Arrow /></Link>
+              <Link to="/anomaly" className="btn-ghost hero-secondary">Scan a transaction <Arrow /></Link>
+            </div>
+            <div className="hero-note">Research prototype · Models trained on synthetic data</div>
           </div>
-
-          {/* Live status strip */}
-          <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs font-mono">
-            <span className="flex items-center gap-2 text-slate-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${status === 'ok' ? 'bg-teal-500' : status === 'offline' ? 'bg-rose-500' : 'bg-slate-600'}`} />
-              API {status === 'ok' ? 'operational' : status === 'offline' ? 'unreachable' : 'checking…'}
-            </span>
-            <span className="flex items-center gap-2 text-slate-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${models.random_forest ? 'bg-teal-500' : 'bg-slate-600'}`} />
-              Random Forest {models.random_forest ? 'loaded' : 'offline'}
-            </span>
-            <span className="flex items-center gap-2 text-slate-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${models.isolation_forest ? 'bg-teal-500' : 'bg-slate-600'}`} />
-              Isolation Forest {models.isolation_forest ? 'loaded' : 'offline'}
-            </span>
-            <span className="flex items-center gap-2 text-slate-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${models.cnn ? 'bg-teal-500' : 'bg-slate-600'}`} />
-              CNN {models.cnn ? 'loaded' : 'offline'}
-            </span>
-          </div>
+          <MedicineScene />
         </div>
       </section>
 
-      {/* ── Session stats (if any history) ───────────────────── */}
-      {stats && stats.total > 0 && (
-        <section className="border-b border-navy-700 bg-navy-800/30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-            <div className="flex flex-wrap items-center gap-8">
-              <div>
-                <p className="text-xs font-mono text-slate-500 uppercase tracking-wider">This session</p>
-                <p className="font-display font-semibold text-xl text-slate-100 mt-1">{stats.total} checks run</p>
-              </div>
-              <div className="flex gap-6 text-sm font-mono">
-                <span className="text-slate-400">{stats.batchTotal} batches</span>
-                <span className="text-slate-400">{stats.transactionTotal} transactions</span>
-                <span className="text-rose-400">{stats.counterfeits} counterfeit</span>
-                <span className="text-amber-400">{stats.anomalies} anomalies</span>
-              </div>
-              <Link to="/dashboard" className="ml-auto text-sm font-mono text-teal-400 hover:text-teal-300">
-                View dashboard →
-              </Link>
-            </div>
+      <section className="system-strip" aria-label="Backend model availability">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 system-layout">
+          <div className="system-title"><i className={status === 'ok' ? 'ready' : ''}/><strong>System status</strong><span>{status === 'ok' ? 'API online' : status === 'offline' ? 'API unreachable' : status === 'degraded' ? 'Degraded' : 'Checking…'}</span></div>
+          <LiveStatus loaded={models.random_forest} status={status} label="Random Forest" />
+          <LiveStatus loaded={models.isolation_forest} status={status} label="Isolation Forest" />
+          <LiveStatus loaded={models.cnn} status={status} label="CNN Vision" />
+        </div>
+      </section>
+
+      {stats.total > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
+          <div className="activity-strip card">
+            <div><p className="text-sm text-slate-400">Saved checks on this device</p><p className="font-display text-2xl text-slate-100 font-semibold">{stats.total} total</p></div>
+            <div className="activity-count"><strong>{stats.batchTotal}</strong><span>Batches</span></div>
+            <div className="activity-count"><strong>{stats.transactionTotal}</strong><span>Transactions</span></div>
+            <div className="activity-count"><strong className="text-rose-400">{stats.counterfeits}</strong><span>Flagged batches</span></div>
+            <div className="activity-count"><strong className="text-amber-400">{stats.anomalies}</strong><span>Anomalies</span></div>
+            <Link to="/dashboard" className="model-link">View dashboard <Arrow /></Link>
           </div>
         </section>
       )}
 
-      {/* ── Models ───────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-        <p className="text-xs font-mono text-teal-500 uppercase tracking-widest mb-2">Detection models</p>
-        <h2 className="font-display font-semibold text-2xl md:text-3xl text-slate-100 mb-10">
-          Three models, one pipeline
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {MODEL_CARDS.map((m) => (
-            <div key={m.name} className="card p-6 flex flex-col hover:border-teal-500/30 transition-colors duration-200">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-display font-semibold text-lg text-slate-100">{m.name}</h3>
-                <span className="text-xs font-mono text-slate-600">{m.metric}</span>
-              </div>
-              <p className="text-sm font-medium text-teal-400 mb-2">{m.task}</p>
-              <p className="text-sm text-slate-500 leading-relaxed flex-1">{m.detail}</p>
-              <Link
-                to={m.to}
-                className="mt-5 text-sm font-mono text-slate-300 hover:text-teal-400 transition-colors inline-flex items-center gap-1.5"
-              >
-                {m.cta}
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              </Link>
-            </div>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 content-section">
+        <div className="section-heading">
+          <h2>Detection capabilities</h2>
+          <p>Three specialized models for pharmaceutical risk screening.</p>
+        </div>
+        <div className="model-grid">
+          {MODEL_CARDS.map(m => (
+            <article key={m.name} className="card model-card">
+              <div className="model-top"><ModelSymbol kind={m.symbol}/><span className="model-state"><i className={models[m.key] ? 'ready' : ''}/>{status === null ? 'Checking' : models[m.key] ? 'Model loaded' : m.key === 'cnn' ? 'Optional model' : 'Unavailable'}</span></div>
+              <h3>{m.task}</h3>
+              <span className="model-name">{m.name}</span>
+              <p>{m.detail}</p>
+              {m.to ? <Link to={m.to} className="model-link">{m.cta} <Arrow /></Link> : <span className="model-note">API only · Experimental</span>}
+            </article>
           ))}
         </div>
       </section>
 
-      {/* ── Pipeline ─────────────────────────────────────────── */}
-      <section className="border-t border-navy-700 bg-navy-800/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <p className="text-xs font-mono text-teal-500 uppercase tracking-widest mb-2">How a check runs</p>
-          <h2 className="font-display font-semibold text-2xl md:text-3xl text-slate-100 mb-10">
-            From submission to verdict
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-navy-700 rounded-xl overflow-hidden">
+      <section className="pipeline-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 content-section">
+          <div className="section-heading"><h2>How a check works</h2><p>From the submitted record to a reviewable prediction.</p></div>
+          <div className="pipeline-grid">
             {PIPELINE_STEPS.map((step, i) => (
-              <div key={step.label} className="bg-navy-800 p-6 relative">
-                <span className="font-mono text-xs text-slate-600">{String(i + 1).padStart(2, '0')}</span>
-                <p className="font-display font-medium text-slate-100 mt-3 mb-1.5">{step.label}</p>
-                <p className="text-sm text-slate-500 leading-relaxed">{step.detail}</p>
-                {i < PIPELINE_STEPS.length - 1 && (
-                  <svg className="hidden lg:block absolute top-1/2 -right-2.5 -translate-y-1/2 w-5 h-5 text-navy-600 z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                  </svg>
-                )}
-              </div>
+              <article key={step.label} className="pipeline-card">
+                <div className="pipeline-mark"><ModelSymbol kind={step.symbol}/>{i < PIPELINE_STEPS.length - 1 && <div className="pipeline-connector"/>}</div>
+                <h3>{step.label}</h3><p>{step.detail}</p>
+              </article>
             ))}
           </div>
         </div>

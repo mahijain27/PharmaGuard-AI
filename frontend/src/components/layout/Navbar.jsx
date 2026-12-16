@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import { useApiStatus } from '../../hooks/useApiStatus'
 
@@ -35,11 +35,10 @@ function StatusDot({ status }) {
 export default function Navbar() {
   const { status } = useApiStatus()
   const [open, setOpen] = useState(false)
-  const location = useLocation()
 
   return (
     <header className="sticky top-0 z-50 border-b border-navy-700 bg-navy-900/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
 
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-2.5 shrink-0" onClick={() => setOpen(false)}>
@@ -80,8 +79,9 @@ export default function Navbar() {
           {/* Mobile burger */}
           <button
             className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-navy-700"
-            onClick={() => setOpen(!open)}
+            onClick={() => setOpen(value => !value)}
             aria-label="Toggle menu"
+            aria-expanded={open}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               {open

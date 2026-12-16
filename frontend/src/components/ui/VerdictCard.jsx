@@ -57,7 +57,7 @@ export default function VerdictCard({ result, type = 'batch' }) {
 
           <div className="flex-1 min-w-0">
             <p className="text-xs font-mono text-slate-500 uppercase tracking-widest mb-1">
-              {isBatch ? 'Authenticity verdict' : 'Anomaly verdict'}
+              {isBatch ? 'Batch screening result' : 'Anomaly screening result'}
             </p>
             <p className={`font-display font-bold text-2xl ${c.icon} leading-none`}>
               {result.label}
@@ -72,6 +72,7 @@ export default function VerdictCard({ result, type = 'batch' }) {
         <div className="mt-5">
           {confidenceBar}
         </div>
+        <p className="mt-3 text-xs text-slate-400">Model estimate based on the submitted record. Not independent confirmation.</p>
       </div>
 
       {/* Engineered features */}

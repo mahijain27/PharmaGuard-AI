@@ -79,15 +79,15 @@ export default function DashboardPage() {
         )}
       </PageHeader>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="page-workspace max-w-7xl mx-auto px-4 sm:px-6 py-8">
 
         {/* Stats */}
         {stats && stats.total > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
             <StatCard label="Total checks" value={stats.total} />
             <StatCard label="Batches verified" value={stats.batchTotal} />
             <StatCard label="Transactions scanned" value={stats.transactionTotal} />
-            <StatCard label="Counterfeits found" value={stats.counterfeits} accent={stats.counterfeits > 0} />
+            <StatCard label="Batches flagged" value={stats.counterfeits} accent={stats.counterfeits > 0} />
             <StatCard label="Anomalies found" value={stats.anomalies} accent={stats.anomalies > 0} />
           </div>
         ) : (
@@ -107,7 +107,7 @@ export default function DashboardPage() {
         {/* History table */}
         {history.length > 0 && (
           <div className="card overflow-hidden">
-            <div className="flex items-center justify-between p-4 border-b border-navy-700">
+            <div className="flex flex-wrap gap-3 items-center justify-between p-4 border-b border-navy-700">
               <h2 className="font-display font-semibold text-slate-100">Recent activity</h2>
               <div className="flex gap-1">
                 {FILTERS.map((f) => (

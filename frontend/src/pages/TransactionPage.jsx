@@ -88,17 +88,17 @@ export default function TransactionPage() {
         title="Supply Chain Anomaly Detection"
         description="Submit a distribution transaction record. The model returns a Normal/Anomaly verdict, a normalised anomaly score, and a risk tier."
       >
-        <div className="flex gap-2">
-          <button onClick={() => loadSample('normal')} className="btn-ghost border border-navy-700 text-xs">
+        <div className="flex flex-wrap gap-2">
+          <button disabled={loading} onClick={() => loadSample('normal')} className="btn-ghost border border-navy-700 text-xs">
             Load normal sample
           </button>
-          <button onClick={() => loadSample('anomaly')} className="btn-ghost border border-navy-700 text-xs">
+          <button disabled={loading} onClick={() => loadSample('anomaly')} className="btn-ghost border border-navy-700 text-xs">
             Load anomaly sample
           </button>
         </div>
       </PageHeader>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="page-workspace max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Form */}
@@ -133,7 +133,7 @@ export default function TransactionPage() {
             {loading && <div className="card"><ScanLoader label="Computing anomaly score…" /></div>}
             {!loading && !error && result && <VerdictCard result={result} type="transaction" />}
             {!loading && !error && !result && (
-              <div className="card p-12 flex flex-col items-center justify-center text-center h-full min-h-[320px]">
+              <div className="card result-placeholder p-8 sm:p-12 flex flex-col items-center justify-center text-center h-full min-h-[320px]">
                 <svg className="w-10 h-10 text-slate-700 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.306a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.281m5.94 2.28l-2.28 5.941" />
                 </svg>

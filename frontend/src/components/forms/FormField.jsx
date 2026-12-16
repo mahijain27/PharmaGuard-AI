@@ -36,6 +36,7 @@ export default function FormField({
         value={value}
         onChange={onChange}
         disabled={disabled}
+        required
         className="field-input"
       />
       {hint && <p className="mt-1 text-xs text-slate-600 font-mono">{hint}</p>}
