@@ -71,15 +71,12 @@ class PharmaPreprocessor:
         df['seal_barcode_combo'] = df['packaging_seal_intact'] * df['barcode_checksum_valid']
 
         y = df['label']
-        X = df.drop(columns=['label'])
-        self.feature_columns = X.columns.tolist()
-
-        X_imputed = self.imputer_class.fit_transform(X)
-        X_scaled  = self.scaler.fit_transform(X_imputed)
-
-        X_train, X_test, y_train, y_test = train_test_split(
-            X_scaled, y, test_size=0.2, random_state=42, stratify=y
+        self.feature_columns = BATCH_FEATURE_ORDER
+        train, test, y_train, y_test = train_test_split(
+            df[BATCH_FEATURE_ORDER], y, test_size=0.2, random_state=42, stratify=y
         )
+        X_train = self.scaler.fit_transform(self.imputer_class.fit_transform(train))
+        X_test = self.scaler.transform(self.imputer_class.transform(test))
 
         print(f"    Train: {X_train.shape}  |  Test: {X_test.shape}")
         os.makedirs(_MODELS_DIR, exist_ok=True)
@@ -106,16 +103,17 @@ class PharmaPreprocessor:
             X['route_deviation_km'] * 0.3
         )
 
-        X_imputed = self.imputer_anom.fit_transform(X)
-        X_scaled  = self.minmax_scaler.fit_transform(X_imputed)
-
-        print(f"    Shape: {X_scaled.shape}  |  Anomalies: {labels.sum()}/{len(labels)}")
+        train, test, _, y_test = train_test_split(
+            X[TRANSACTION_FEATURE_ORDER], labels, test_size=0.2, random_state=42, stratify=labels
+        )
+        X_train = self.minmax_scaler.fit_transform(self.imputer_anom.fit_transform(train))
+        X_test = self.minmax_scaler.transform(self.imputer_anom.transform(test))
         os.makedirs(_MODELS_DIR, exist_ok=True)
         joblib.dump(self.minmax_scaler, SCALER_ANOM_PATH)
         joblib.dump(self.imputer_anom,  IMPUTER_ANOM_PATH)
         print(f"    [✓] Saved scaler + imputer (anomaly) -> trained_models/")
 
-        return X_scaled, labels, X.columns.tolist()
+        return X_train, X_test, y_test, TRANSACTION_FEATURE_ORDER
 
     # ─────────────────────────────────────────────
     #  Single-Record Inference (API use)

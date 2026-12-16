@@ -3,6 +3,7 @@ Random Forest Classifier — Counterfeit Medicine Detection
 """
 
 import numpy as np
+from models.risk import risk_level
 import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
@@ -73,18 +74,11 @@ class RandomForestAuthenticator:
         prediction = int(np.argmax(proba))                    # 0=genuine, 1=counterfeit
         confidence = round(float(proba[prediction]), 4)       # prob of whichever class won
 
-        if confidence < 0.6:
-            risk_level = "LOW"
-        elif confidence < 0.85:
-            risk_level = "MEDIUM"
-        else:
-            risk_level = "HIGH" if prediction == 1 else "LOW"
-
         return {
             "prediction": prediction,
             "label":      "COUNTERFEIT" if prediction == 1 else "GENUINE",
             "confidence": confidence,
-            "risk_level": risk_level,
+            "risk_level": risk_level(proba[1]),
         }
 
     def plot_results(self, X_test, y_test, y_pred, y_proba, save_dir='evaluation'):

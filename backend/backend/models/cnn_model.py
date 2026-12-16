@@ -150,15 +150,17 @@ def train_cnn(data_dir='images/packaging_samples', img_size=IMG_SIZE,
         data_dir,
         target_size=(img_size, img_size),
         batch_size=batch_size,
+        classes=['counterfeit', 'genuine'],
         class_mode='binary',
         subset='training',
         seed=42
     )
 
-    val_gen = train_datagen.flow_from_directory(
+    val_gen = ImageDataGenerator(rescale=1./255, validation_split=0.2).flow_from_directory(
         data_dir,
         target_size=(img_size, img_size),
         batch_size=batch_size,
+        classes=['counterfeit', 'genuine'],
         class_mode='binary',
         subset='validation',
         seed=42

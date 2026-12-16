@@ -81,7 +81,7 @@ app.include_router(image.router,       prefix="/api")
 @app.get("/api/health", response_model=HealthResponse, summary="API health check", tags=["System"])
 def health():
     status = ModelStore.status()
-    all_ok = any(status.values())
+    all_ok = status["random_forest"] and status["isolation_forest"]
     return HealthResponse(
         status="ok" if all_ok else "degraded",
         models_loaded=status,

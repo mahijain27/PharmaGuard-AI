@@ -34,13 +34,18 @@ class ModelStore:
     @classmethod
     def load_all(cls):
         """Called once at FastAPI startup."""
-        os.chdir(ROOT)
+        cls.rf_model = cls.iso_model = cls.cnn_model = None
+        cls.tf_available = False
+        from preprocessing.feature_engineering import PharmaPreprocessor, IMPUTER_ANOM_PATH
+        cls.prep = PharmaPreprocessor()
 
         # ── Random Forest ─────────────────────────────────────────
         try:
             from models.random_forest import RandomForestAuthenticator
             rf = RandomForestAuthenticator()
             rf.load(RF_MODEL_PATH)
+            cls.prep.scaler = joblib.load(SCALER_CLASS_PATH)
+            cls.prep.imputer_class = joblib.load(IMPUTER_CLASS_PATH)
             cls.rf_model = rf
             logger.info("[✓] Random Forest loaded")
         except FileNotFoundError:
@@ -53,6 +58,8 @@ class ModelStore:
             from models.isolation_forest import DistributionAnomalyDetector
             iso = DistributionAnomalyDetector()
             iso.load(ISO_MODEL_PATH)
+            cls.prep.minmax_scaler = joblib.load(SCALER_ANOM_PATH)
+            cls.prep.imputer_anom = joblib.load(IMPUTER_ANOM_PATH)
             cls.iso_model = iso
             logger.info("[✓] Isolation Forest loaded")
         except FileNotFoundError:

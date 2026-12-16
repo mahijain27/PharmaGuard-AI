@@ -7,6 +7,7 @@ import os
 import sys
 import io
 import numpy as np
+from models.risk import risk_level
 from fastapi import APIRouter, HTTPException, UploadFile, File
 
 # FIX Bug 1: 3 dirname levels to reach backend/
@@ -75,22 +76,16 @@ async def predict_image(file: UploadFile = File(...)):
         X = _preprocess_image(image_bytes)
         raw_confidence = float(ModelStore.cnn_model.predict(X, verbose=0)[0][0])
 
-        prediction = 1 if raw_confidence >= 0.5 else 0
-        confidence = raw_confidence if prediction == 1 else (1.0 - raw_confidence)
-        confidence = round(confidence, 4)
-
-        if confidence < 0.65:
-            risk_level = "LOW"
-        elif confidence < 0.85:
-            risk_level = "MEDIUM"
-        else:
-            risk_level = "HIGH"
+        # Keras index 1 is genuine, API index 1 is counterfeit.
+        counterfeit = 1 - raw_confidence
+        prediction = int(counterfeit >= 0.5)
+        confidence = round(max(counterfeit, raw_confidence), 4)
 
         return ImageResponse(
             prediction=prediction,
             label="COUNTERFEIT" if prediction == 1 else "GENUINE",
             confidence=confidence,
-            risk_level=risk_level,
+            risk_level=risk_level(counterfeit),
             note="CNN trained on synthetic images. Replace with real packaging data for production."
         )
 
