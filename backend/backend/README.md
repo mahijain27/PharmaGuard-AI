@@ -1,204 +1,37 @@
-# 💊 Pharmaceutical Authenticity & Supply Chain Security System
+# PharmaGuard API and evaluation
 
-> AI-powered detection of counterfeit medicines and anomalies in drug distribution using supervised learning, anomaly detection, and deep learning.
+Run commands from `backend/backend` using Python 3.12. See the [project guide](../../README.md) for frontend setup, field examples and Docker.
 
----
-
-## 📌 Overview
-
-Counterfeit medicines are a global health crisis — the WHO estimates **1 in 10 medical products** in low- and middle-income countries is substandard or falsified. This project builds a machine learning pipeline to:
-
-- **Classify** pharmaceutical products as genuine or counterfeit using supply chain metadata
-- **Detect anomalies** in drug distribution patterns that may indicate fraud or diversion
-- **Authenticate packaging** through CNN-based visual pattern recognition
-
----
-
-## 🧠 Models Used
-
-| Model | Type | Task |
-|---|---|---|
-| **Random Forest** | Supervised Classification | Genuine vs. Counterfeit detection |
-| **Isolation Forest** | Unsupervised Anomaly Detection | Suspicious distribution patterns |
-| **CNN (ConvNet)** | Deep Learning | Packaging image authenticity |
-
----
-
-## 📁 Project Structure
-
-```
-backend/backend+frontend
-│
-├── data/
-│   └── generate_dataset.py          # Synthetic supply chain & anomaly data generator
-│
-├── preprocessing/
-│   └── feature_engineering.py       # Cleaning, encoding, scaling, feature creation
-│
-├── models/
-│   ├── random_forest.py             # RF classifier with cross-validation
-│   ├── isolation_forest.py          # Isolation Forest anomaly detector
-│   └── cnn_model.py                 # CNN for packaging image classification
-│
-├── evaluation/
-│   └── cross_validation.py          # K-fold CV, metrics, comparison plots
-│
-├── images/
-│   └── packaging_samples/           # Generated/real packaging images
-│       ├── genuine/
-│       └── counterfeit/
-│
-├── main.py                          # 🚀 Run full pipeline here
-├── requirements.txt
-└── README.md
-```
-
----
-
-## ⚙️ Setup & Installation
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/YOUR_USERNAME/pharma-authenticity.git
-cd pharma-authenticity
-```
-
-### 2. Create a Virtual Environment (recommended)
-```bash
-python -m venv venv
-source venv/bin/activate        # Linux/Mac
-venv\Scripts\activate           # Windows
-```
-
-### 3. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-> **Note:** TensorFlow (for CNN) is optional. If you don't need CNN, comment it out in `requirements.txt`.
-
----
-
-## 🚀 How to Run
-
-### Run Full Pipeline
-```bash
-python main.py
-```
-
-### Skip CNN (faster, no TensorFlow needed)
-```bash
+```sh
+python -m pip install -r requirements.txt pytest httpx
+python -m pytest -q
 python main.py --no-cnn
+python -m pytest -q
+uvicorn api.app:app
 ```
 
-### Run Individual Modules
-```bash
-# Generate data only
-python data/generate_dataset.py
+## Reproducing the report
 
-# Train Random Forest only
-python models/random_forest.py
+Training replaces the six trusted joblib files in `trained_models/`. Keep each model together with its corresponding imputer and scaler. Restart the API after training. Never load untrusted pickle files. Inspect the generated CSVs, plots and `evaluation/report.json`. Compare it with [the committed reference](holdout.json) before updating any artifacts. The tests check input validity, split statistics, request behavior, risk ordering and class mapping. They impose no minimum accuracy.
 
-# Train Isolation Forest only
-python models/isolation_forest.py
+The batch generator uses seed 42. Both classes can have intact packaging, known suppliers and the same range of approval codes. The transaction generator uses seed 43. Anomalies vary in volume, delays or returns. These are assumptions for a simulation. Class prevalence, cost per unit (invoice divided by quantity floored at one), trust weights and risk thresholds need external validation.
 
-# Train CNN only
-python models/cnn_model.py
+Both splits are stratified with random state 42. IDs and labels are excluded. The classifier reserves 400 test and 320 calibration records. On 1,280 development records, five-fold grid search fits imputation and scaling within each fold. It compares depths 8 and 12 and minimum leaf sizes 2 and 6 using average precision. The selected forest is frozen before sigmoid calibration. Brier score measures squared probability error. The anomaly detector fits on 1,024 records, selects contamination from 3%, 6% and 9% by F1 on 256 validation records and tests on 320 records. ROC-AUC and average precision use negated decision scores. Matrix rows represent true labels and columns represent predictions, both ordered 0 then 1.
 
-# Evaluation & comparison
-python evaluation/cross_validation.py
+## Interpreting API responses
+
+Confidence refers to the predicted class. Batch and image risk uses counterfeit probability, with medium starting at 0.40 and high at 0.85. The CNN uses folder indices counterfeit 0 and genuine 1, inverted for the public API. When present, the hash-bound JSON sidecar calibrates its sigmoid output. Without a sidecar the API retains raw scoring for legacy weights. Install TensorFlow separately and run `python main.py --cnn-epochs 15` to regenerate it. CNN validation images receive rescaling only. Validation guides early stopping and does not establish independent performance.
+
+Isolation Forest flags negative decision values as high risk. Values from zero up to 0.1 are medium and the rest low. The displayed anomaly score is a monotone sigmoid of the negative decision value. It measures severity, not probability.
+
+These estimates describe one simulated split. Repeated suppliers and shared synthetic templates can inflate apparent performance. Use independently labeled batches and shipments grouped by supplier, lot and time, and separate packaging sources before evaluating any real-world use. Never use these results to decide whether medicine is safe.
+
+### Optional CNN check
+
+The [original score check](cnn_baseline.json) used seed 44. All 100 images were called genuine even though their ranking separated the two templates. The existing weights were retained. A one-dimensional sigmoid was fitted on 100 independently generated images (seed 46). The [paired report](cnn_holdout.json) gives raw and calibrated results at the unchanged 0.5 threshold on 100 further examples (seed 47). Accuracy changed from 50% to 100% on that set. Treat this as a template check only. New noise on two templates does not represent independent products, brands or camera conditions.
+
+From this directory, reproduce calibration and the paired report with TensorFlow installed. This rewrites the calibration sidecar for the saved weights. Restart the API afterwards.
+
+```sh
+python -c 'from train import evaluate_cnn; from tensorflow.keras.models import load_model; evaluate_cnn(load_model("trained_models/cnn_model.keras", compile=False))'
 ```
-
----
-
-## 🔬 Feature Engineering
-
-The preprocessing pipeline creates engineered features from raw supply chain data:
-
-| Feature | Description |
-|---|---|
-| `trust_score` | Weighted composite of barcode, seal, expiry, distributor, lot number validity |
-| `cold_chain_ok` | Binary flag: temperature 2–8°C AND humidity 30–60% |
-| `price_suspicious` | Flag if price deviates more than 25% below market |
-| `supplier_risk` | Flag for unknown/unregistered supplier IDs |
-| `seal_barcode_combo` | Interaction: seal intact × barcode valid |
-| `delivery_efficiency` | order_quantity / delivery_time (anomaly data) |
-| `cost_per_unit` | invoice_amount / order_quantity (anomaly data) |
-| `risk_score` | Weighted combo of return rate, complaints, route deviation |
-
----
-
-## 📊 Model Details
-
-### Random Forest Classifier
-- **200 estimators**, max depth 12
-- `class_weight='balanced'` to handle class imbalance (85% genuine / 15% counterfeit)
-- 5-fold Stratified Cross-Validation
-- Outputs: Confusion Matrix, ROC Curve, Feature Importances
-
-### Isolation Forest
-- **200 trees**, contamination = 6%
-- Trained on distribution transaction features
-- PCA 2D visualization of detected anomalies
-- Manual stratified cross-validation for evaluation
-
-### CNN Architecture
-```
-Input (64×64×3)
-  → Conv2D(32) + BN + MaxPool + Dropout
-  → Conv2D(64) + BN + MaxPool + Dropout
-  → Conv2D(128) + BN + MaxPool + Dropout
-  → GlobalAveragePooling2D
-  → Dense(128) + Dropout
-  → Dense(1, sigmoid)
-```
-- Data augmentation: rotation, shifts, horizontal flip
-- Callbacks: EarlyStopping, ReduceLROnPlateau, ModelCheckpoint
-
----
-
-## 📈 Output Files
-
-After running the pipeline, the `evaluation/` folder contains:
-
-| File | Description |
-|---|---|
-| `random_forest_results.png` | Confusion matrix, ROC curve, feature importances |
-| `isolation_forest_results.png` | PCA scatter plots, anomaly score distribution |
-| `cnn_training_history.png` | Accuracy and loss curves over epochs |
-| `model_comparison.png` | Side-by-side metric comparison bar chart |
-| `evaluation_report.csv` | Numeric results table (mean ± std per metric) |
-
----
-
-## 🔮 Potential Improvements
-
-- **Real Datasets**: Replace synthetic data with actual pharmaceutical supply chain datasets (e.g., WHO, FDA databases)
-- **SMOTE**: Apply oversampling for better handling of class imbalance
-- **Transfer Learning**: Use pretrained CNNs (ResNet, EfficientNet) for packaging recognition
-- **Explainability**: Add SHAP values for Random Forest predictions
-- **Deployment**: Wrap models in a FastAPI REST endpoint
-- **Barcode Integration**: Add real GS1 barcode parsing and validation
-
----
-
-## 🛠️ Tech Stack
-
-- **Python 3.8+**
-- **scikit-learn** — Random Forest, Isolation Forest, cross-validation
-- **TensorFlow / Keras** — CNN model
-- **pandas / numpy** — Data manipulation
-- **matplotlib / seaborn** — Visualizations
-- **joblib** — Model serialization
-
----
-
-## 📄 License
-
-MIT License — free to use, modify, and distribute.
-
----
-
-## 👤 Author
-
-Built as part of an AI/ML research project on pharmaceutical supply chain integrity.

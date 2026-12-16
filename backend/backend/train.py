@@ -13,15 +13,13 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_sp
 from sklearn.pipeline import Pipeline
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.frozen import FrozenEstimator
-import sys
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ROOT)
-os.chdir(ROOT)  # os.chdir is fine in a one-shot script (not in a server)
+
 
 TRAINED_DIR = os.path.join(ROOT, "trained_models")
-os.makedirs(TRAINED_DIR, exist_ok=True)
+
 
 from data.generate_dataset import generate_supply_chain_data, generate_anomaly_data
 from models.random_forest import RandomForestAuthenticator
@@ -41,7 +39,70 @@ def metrics(y, pred, scores):
     )
 
 
+def image_scores(model, seed):
+    """Use new noise samples, with the same synthetic packaging templates."""
+    from tempfile import TemporaryDirectory
+    import numpy as np
+    from PIL import Image
+
+    with TemporaryDirectory() as directory:
+        generate_packaging_images(n_per_class=50, save_dir=directory, seed=seed)
+        images, labels = [], []
+        for label, folder in enumerate(("genuine", "counterfeit")):
+            for path in sorted((Path(directory) / folder).glob("*.png")):
+                with Image.open(path) as image:
+                    images.append(
+                        np.asarray(image.convert("RGB"), dtype=np.float32) / 255
+                    )
+                labels.append(label)
+        scores = 1 - model(np.stack(images), training=False).numpy().ravel()
+        return scores.astype(float), labels
+
+
+def evaluate_cnn(model):
+    """Fit a sigmoid on a separate calibration split and retain both results."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+    from models.calibration import digest, calibrated_score
+
+    artifact = Path(TRAINED_DIR) / "cnn_model.keras"
+    cal, targets = image_scores(model, 46)
+    scale = StandardScaler().fit(cal[:, None])
+    sigmoid = LogisticRegression().fit(scale.transform(cal[:, None]), targets)
+    slope = sigmoid.coef_[0, 0] / scale.scale_[0]
+    params = dict(
+        sha256=digest(artifact),
+        slope=slope,
+        intercept=sigmoid.intercept_[0] - slope * scale.mean_[0],
+    )
+    artifact.with_suffix(".json").write_text(
+        json.dumps(params, indent=2, allow_nan=False) + "\n"
+    )
+    raw, labels = image_scores(model, 47)
+    result = dict(
+        source="synthetic templates",
+        calibration_seed=46,
+        calibration_rows=len(cal),
+        test_seed=47,
+    )
+    for key, scores in [
+        ("uncalibrated", raw),
+        ("calibrated", calibrated_score(raw, params)),
+    ]:
+        result[key] = dict(
+            brier=brier_score_loss(labels, scores),
+            **metrics(labels, (scores >= 0.5).astype(int), scores),
+        )
+    Path("evaluation").mkdir(exist_ok=True)
+    Path("evaluation/cnn.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False) + "\n"
+    )
+    return result
+
+
 def run_pipeline(run_cnn=True, cnn_epochs=15):
+    os.chdir(ROOT)
+    os.makedirs(TRAINED_DIR, exist_ok=True)
     print("\n" + "=" * 60)
     print("  Pharma Authenticity — Model Training")
     print("=" * 60)
@@ -148,6 +209,7 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
             epochs=cnn_epochs,
             save_path=os.path.join(TRAINED_DIR, "cnn_model.keras"),
         )
+        evaluate_cnn(cnn_model)
     elif run_cnn:
         print("\n[!] TensorFlow not installed — skipping CNN training.")
         print("    Install with: pip install tensorflow")

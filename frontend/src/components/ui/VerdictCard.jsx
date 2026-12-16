@@ -31,7 +31,7 @@ export default function VerdictCard({ result, type = 'batch' }) {
       : <ConfidenceBar
           value={result.anomaly_score}
           label="Anomaly score"
-          colorClass={result.anomaly_score > 0.4 ? 'bg-rose-500' : result.anomaly_score > 0.15 ? 'bg-amber-500' : 'bg-teal-500'}
+          colorClass={result.risk_level === 'HIGH' ? 'bg-rose-500' : result.risk_level === 'MEDIUM' ? 'bg-amber-500' : 'bg-teal-500'}
         />
 
   return (

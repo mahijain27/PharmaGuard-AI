@@ -8,6 +8,7 @@ import sys
 import io
 import numpy as np
 from models.risk import risk_level
+from models.calibration import calibrated_score
 from fastapi import APIRouter, HTTPException, UploadFile, File
 
 # FIX Bug 1: 3 dirname levels to reach backend/
@@ -53,7 +54,7 @@ def _preprocess_image(image_bytes: bytes) -> np.ndarray:
 )
 def predict_image(file: UploadFile = File(...)):
     """
-    Upload a packaging image (PNG or JPEG, any resolution — resized to 64x64 internally).
+    Upload a packaging image (PNG, WebP or JPEG, up to 20 megapixels — resized to 64x64 internally).
     Returns: CNN prediction (0=Genuine, 1=Counterfeit), confidence, and risk level.
 
     Note: CNN was trained on synthetic packaging images.
@@ -87,9 +88,11 @@ def predict_image(file: UploadFile = File(...)):
         raw_confidence = float(ModelStore.cnn_model.predict(X, verbose=0)[0][0])
 
         # Keras index 1 is genuine, API index 1 is counterfeit.
-        counterfeit = 1 - raw_confidence
+        counterfeit = float(
+            calibrated_score(1 - raw_confidence, ModelStore.cnn_calibration)
+        )
         prediction = int(counterfeit >= 0.5)
-        confidence = round(max(counterfeit, raw_confidence), 4)
+        confidence = round(max(counterfeit, 1 - counterfeit), 4)
 
         return ImageResponse(
             prediction=prediction,

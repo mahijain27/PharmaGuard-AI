@@ -190,7 +190,7 @@ def batch_features():
                 "name": "regulatory_approval_code",
                 "type": "integer",
                 "range": "1-9999",
-                "note": "Genuine: 1000-9999",
+                "note": "Code alone does not establish authenticity",
             },
         ],
     }

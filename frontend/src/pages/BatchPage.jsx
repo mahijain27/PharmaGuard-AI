@@ -60,7 +60,7 @@ const FIELDS = [
   { name: 'price_deviation_pct', label: 'Price deviation (%)', type: 'number', step: '0.1', min: -100, max: 100, hint: 'Negative = cheaper than market' },
   { name: 'reorder_frequency', label: 'Reorder frequency', type: 'number', min: 1, max: 200 },
   { name: 'lot_number_format_valid', label: 'Lot number format valid', options: BINARY_OPTS },
-  { name: 'regulatory_approval_code', label: 'Regulatory approval code', type: 'number', min: 1, max: 9999, hint: 'Genuine range: 1000–9999' },
+  { name: 'regulatory_approval_code', label: 'Regulatory approval code', type: 'number', min: 1, max: 9999, hint: 'Enter the printed code (1–9999)' },
 ]
 
 export default function BatchPage() {

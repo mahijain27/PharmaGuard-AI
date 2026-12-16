@@ -34,7 +34,7 @@ N_CLASSES  = 2    # genuine, counterfeit
 #  Synthetic Image Generator
 #  Real project: replace this with actual packaging photos
 # ─────────────────────────────────────────────────────────────────────
-def generate_packaging_images(n_per_class=300, img_size=IMG_SIZE, save_dir='images/packaging_samples'):
+def generate_packaging_images(n_per_class=300, img_size=IMG_SIZE, save_dir='images/packaging_samples', seed=42):
     """
     Generates synthetic packaging images:
       Genuine   → clean background, crisp text band, logo watermark
@@ -43,7 +43,7 @@ def generate_packaging_images(n_per_class=300, img_size=IMG_SIZE, save_dir='imag
     os.makedirs(os.path.join(save_dir, 'genuine'),     exist_ok=True)
     os.makedirs(os.path.join(save_dir, 'counterfeit'), exist_ok=True)
 
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(seed)
 
     for i in range(n_per_class):
         # ── Genuine ────────────────────────────
