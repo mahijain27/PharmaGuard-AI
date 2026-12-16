@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import PageHeader from '../components/ui/PageHeader'
-import FormField from '../components/forms/FormField'
-import VerdictCard from '../components/ui/VerdictCard'
-import ScanLoader from '../components/ui/ScanLoader'
-import ErrorAlert from '../components/ui/ErrorAlert'
+import InvestigationWorkspace from '../components/ui/InvestigationWorkspace'
 import { predictBatch } from '../services/api'
 import { addToHistory } from '../utils/history'
 
@@ -48,9 +45,9 @@ const BINARY_OPTS = [
 ]
 
 const FIELDS = [
-  { name: 'supplier_id', label: 'Supplier ID', type: 'number', min: 1, max: 500, hint: '1–20 = known suppliers' },
-  { name: 'temperature_log', label: 'Temperature log (°C)', type: 'number', step: '0.1', min: -20, max: 50, hint: 'Genuine cold chain: ~5°C' },
-  { name: 'humidity_log', label: 'Humidity log (%)', type: 'number', step: '0.1', min: 0, max: 100, hint: 'Genuine range: 30–60%' },
+  { name: 'supplier_id', label: 'Supplier ID', type: 'number', min: 1, max: 500, hint: 'Numeric supplier identifier' },
+  { name: 'temperature_log', label: 'Temperature log (°C)', type: 'number', step: '0.1', min: -20, max: 50, hint: 'Synthetic-data example: ~5°C' },
+  { name: 'humidity_log', label: 'Humidity log (%)', type: 'number', step: '0.1', min: 0, max: 100, hint: 'Synthetic-data example: 30–60%' },
   { name: 'shipment_duration_days', label: 'Shipment duration (days)', type: 'number', min: 1, max: 180 },
   { name: 'barcode_checksum_valid', label: 'Barcode checksum valid', options: BINARY_OPTS },
   { name: 'packaging_seal_intact', label: 'Packaging seal intact', options: BINARY_OPTS },
@@ -109,68 +106,13 @@ export default function BatchPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        eyebrow="Random Forest · Batch classification"
-        title="Drug Authenticity Verification"
-        description="Submit supply chain metadata for a single batch. The model returns a Genuine/Counterfeit verdict, confidence score, and risk tier."
-      >
-        <div className="flex flex-wrap gap-2">
-          <button disabled={loading} onClick={() => loadSample('genuine')} className="btn-ghost border border-navy-700 text-xs">
-            Load genuine sample
-          </button>
-          <button disabled={loading} onClick={() => loadSample('counterfeit')} className="btn-ghost border border-navy-700 text-xs">
-            Load suspicious sample
-          </button>
-        </div>
+    <div className="site-width investigation-page">
+      <PageHeader eyebrow="Batch examination / Random Forest" title="Batch verification" description="Submit supply-chain and packaging metadata. Review the classification, confidence, risk and computed features.">
+        <button type="button" disabled={loading} onClick={() => loadSample('genuine')} className="btn-ghost">Load genuine sample</button><button type="button" disabled={loading} onClick={() => loadSample('counterfeit')} className="btn-ghost">Load suspicious sample</button>
       </PageHeader>
-
-      <div className="page-workspace max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* Form */}
-          <div className="card p-6">
-            <h2 className="font-display font-semibold text-lg text-slate-100 mb-5">Batch metadata</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {FIELDS.map((f) => (
-                  <FormField
-                    key={f.name}
-                    {...f}
-                    value={form[f.name]}
-                    onChange={handleChange}
-                    disabled={loading}
-                  />
-                ))}
-              </div>
-              <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
-                {loading ? 'Analysing…' : 'Run verification'}
-                {!loading && (
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-                  </svg>
-                )}
-              </button>
-            </form>
-          </div>
-
-          {/* Result */}
-          <div>
-            {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
-            {loading && <div className="card"><ScanLoader label="Scoring batch against trained model…" /></div>}
-            {!loading && !error && result && <VerdictCard result={result} type="batch" />}
-            {!loading && !error && !result && (
-              <div className="card result-placeholder p-8 sm:p-12 flex flex-col items-center justify-center text-center h-full min-h-[320px]">
-                <svg className="w-10 h-10 text-slate-700 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                </svg>
-                <p className="text-sm font-mono text-slate-500">Awaiting submission</p>
-                <p className="text-xs font-mono text-slate-700 mt-1">Verdict will render here</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <InvestigationWorkspace type="batch" groups={[{"title": "Provenance & identity", "names": ["supplier_id", "distributor_verified", "regulatory_approval_code", "lot_number_format_valid"]}, {"title": "Packaging evidence", "names": ["barcode_checksum_valid", "packaging_seal_intact", "expiry_date_format_valid", "label_language_count"]}, {"title": "Transport & commercial data", "names": ["temperature_log", "humidity_log", "shipment_duration_days", "price_deviation_pct", "reorder_frequency"]}]} fields={FIELDS} form={form}
+        handleChange={handleChange} handleSubmit={handleSubmit} result={result} loading={loading}
+        error={error} onDismiss={() => setError(null)} />
     </div>
   )
 }
