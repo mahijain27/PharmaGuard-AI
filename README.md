@@ -1,16 +1,18 @@
 # PharmaGuard AI
 
-ML-powered pharmaceutical authenticity verification and supply chain anomaly detection — FastAPI backend + React/Vite/Tailwind frontend.
+ML-powered pharmaceutical authenticity verification and supply chain anomaly detection — FastAPI backend + React/Vite frontend.
 
 PharmaGuard AI runs supply chain metadata and distribution transaction records through trained classifiers to flag counterfeit drug batches and anomalous transactions, with full feature-level transparency on every verdict.
 
 ---
 
+**Research demo using synthetic data.** On the reference split, the classifier caught 18 of 60 counterfeit examples and missed 42. Isolation Forest flagged 19 of 20 anomalies and raised 10 false alarms. These models cannot establish medicine safety. See [evaluation methods and tests](backend/backend/README.md) and [full results](backend/backend/holdout.json).
+
 ## Project Structure
 
 ```
 pharma-authenticity/
-├── backend/                    FastAPI + ML pipeline
+├── backend/backend/                    FastAPI + ML pipeline
 │   ├── api/
 │   │   ├── app.py              FastAPI app, CORS, lifespan model loader
 │   │   ├── routes/
@@ -26,8 +28,8 @@ pharma-authenticity/
 │   │   ├── isolation_forest.py Anomaly detector
 │   │   └── cnn_model.py         Packaging image classifier (optional)
 │   ├── trained_models/         Generated .pkl / .keras artifacts (run train.py)
-│   ├── train.py                 ⭐ Run this first — trains & saves all models
-│   ├── main.py                  Original CLI pipeline (data + evaluation plots)
+│   ├── train.py                 Training and evaluation pipeline
+│   ├── main.py                  CLI pipeline (data + evaluation plots)
 │   ├── requirements.txt
 │   └── Dockerfile
 │
@@ -62,9 +64,11 @@ Both Random Forest and Isolation Forest are trained on synthetic data generated 
 ### 1. Backend
 
 ```bash
-cd backend
+cd backend/backend
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-python train.py          # generates trained_models/*.pkl (takes <1 min)
+python main.py --no-cnn  # optional regeneration of the shipped forests
 uvicorn api.app:app --reload
 ```
 
@@ -72,18 +76,18 @@ uvicorn api.app:app --reload
 - Interactive docs: `http://localhost:8000/docs`
 - Health check: `http://localhost:8000/api/health`
 
-> `train.py` must be run once before starting the server — it produces all 6 artifacts in `trained_models/` (2 models + 2 scalers + 2 imputers). The CNN is optional; install `tensorflow` and re-run `train.py` to enable `/api/predict/image`.
+Use Python 3.12. Health is ok when both forests and their preprocessors load. TensorFlow is optional. The image route returns 503 without it.
 
 ### 2. Frontend
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 - App: `http://localhost:5173`
-- `vite.config.js` proxies `/api/*` to `http://localhost:8000`, so the backend must be running.
+- `vite.config.js` proxies `/api/*` to `http://127.0.0.1:8000`, so the backend must be running.
 
 ---
 
@@ -107,7 +111,6 @@ npm run dev
   "regulatory_approval_code": 4521
 }
 ```
-→ `{ "prediction": 0, "label": "GENUINE", "confidence": 1.0, "risk_level": "LOW", "engineered_features": {...} }`
 
 ### `POST /api/predict/transaction`
 ```json
@@ -122,7 +125,6 @@ npm run dev
   "storage_temp_avg": 5.1
 }
 ```
-→ `{ "prediction": 0, "label": "NORMAL", "anomaly_score": 0.0, "risk_level": "LOW", "engineered_features": {...} }`
 
 ### Other endpoints
 - `POST /api/predict/batch/bulk` — upload a CSV, get predictions for every row
@@ -146,10 +148,25 @@ Both verification pages include one-click "load sample" buttons for genuine/coun
 
 ---
 
+## Docker and delivery
+
+From the repository root, build the CPU API with the two shipped forests.
+
+```sh
+docker build -t pharmaguard backend/backend
+docker run --rm -p 8000:8000 pharmaguard
+```
+
+The non-root container checks the JSON health status. For a private certificate authority, supply a trusted PEM bundle with `--secret id=ca_bundle,src=/path/to/bundle.pem` at build time. The default image excludes TensorFlow and CNN weights.
+
+Bulk uploads accept UTF-8 CSV up to 5 MiB and 10,000 rows with the batch field names. Invalid rows include a one-based index and error. JPEG, PNG and WebP images are limited to 10 MiB and 20 megapixels. Set request limits at the reverse proxy too.
+
+GitHub Actions tests the shipped and regenerated artifacts, lints and builds the frontend, smoke-tests Docker and archives evaluation files. Version tags starting with v also package the API image and frontend build as a downloadable release artifact. Hosting and deployment credentials are separate.
+
 ## Deployment
 
 - **Backend**: Dockerfile included. Deploy to Render, Railway, or any container host. Set `ALLOWED_ORIGINS` env var to your frontend's domain (comma-separated) — required for CORS with credentials.
-- **Frontend**: `npm run build` → deploy `dist/` to Vercel/Netlify. Set `VITE_API_URL` in `.env.production` to your deployed backend URL.
+- **Frontend** — Build with `npm run build` and serve `dist/`. The default uses the frontend origin. Route `/api/*` to FastAPI and serve `index.html` for frontend routes such as `/verify`. If the API has its own origin, set `VITE_API_URL` to that origin at build time. For tagged builds on GitHub, set the repository Actions variable `VITE_API_URL` before creating the tag.
 
 ---
 
@@ -157,12 +174,12 @@ Both verification pages include one-click "load sample" buttons for genuine/coun
 
 **Backend**: FastAPI, scikit-learn (Random Forest, Isolation Forest), TensorFlow/Keras (optional CNN), Pydantic v2, joblib, Pillow
 
-**Frontend**: React 18, Vite, Tailwind CSS, React Router, Axios
+**Frontend**: React 18, Vite, CSS, React Router, Axios
 
 ---
 
 ## Notes
 
-- All model artifacts are gitignored — run `train.py` after cloning to regenerate them.
+- Two versioned forest pipelines ship with the repository. Run `python main.py --no-cnn` to regenerate them.
 - Prediction history is client-side only (`localStorage`, max 200 entries) — clearing browser data clears history.
 - This project is for research and validation purposes; models are trained on synthetic data.

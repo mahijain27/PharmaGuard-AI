@@ -1,27 +1,12 @@
-# ── Base image ──────────────────────────────────────────────
-FROM python:3.11-slim
-
-# ── System deps ─────────────────────────────────────────────
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
-
-# ── Working directory ────────────────────────────────────────
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLCONFIGDIR=/tmp/matplotlib
 WORKDIR /app
-
-# ── Install Python dependencies ──────────────────────────────
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# ── Copy source code ─────────────────────────────────────────
-COPY . .
-
-# ── IMPORTANT: Run train.py before building image
-#    OR mount trained_models/ as a volume in docker-compose
-#    The trained_models/ folder must exist with .pkl files
-
-# ── Expose port ──────────────────────────────────────────────
+RUN --mount=type=secret,id=ca_bundle,target=/run/secrets/ca.pem \
+    if [ -f /run/secrets/ca.pem ]; then export PIP_CERT=/run/secrets/ca.pem; fi && \
+    pip install --no-cache-dir --only-binary=:all: -r requirements.txt
+COPY --chmod=755 . .
+USER 10001:10001
 EXPOSE 8000
-
-# ── Start server ─────────────────────────────────────────────
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["python","-c","import json,urllib.request,sys; sys.exit(json.load(urllib.request.urlopen('http://localhost:8000/api/health', timeout=3))['status'] != 'ok')"]
 CMD ["uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]

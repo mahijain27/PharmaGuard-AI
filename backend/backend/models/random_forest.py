@@ -3,6 +3,7 @@ Random Forest Classifier — Counterfeit Medicine Detection
 """
 
 import numpy as np
+from models.risk import risk_level
 import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
@@ -64,27 +65,18 @@ class RandomForestAuthenticator:
         return scores
 
     def predict_single(self, X_scaled: np.ndarray) -> dict:
-        """
-        API inference method.
-        FIX Bug A: confidence = probability of the PREDICTED class,
-        so a 100% genuine prediction shows confidence=1.0, not 0.0.
-        """
-        proba      = self.model.predict_proba(X_scaled)[0]   # [p_genuine, p_counterfeit]
+        return self.format_prediction(self.model.predict_proba(X_scaled)[0])
+
+    @staticmethod
+    def format_prediction(proba):
         prediction = int(np.argmax(proba))                    # 0=genuine, 1=counterfeit
         confidence = round(float(proba[prediction]), 4)       # prob of whichever class won
-
-        if confidence < 0.6:
-            risk_level = "LOW"
-        elif confidence < 0.85:
-            risk_level = "MEDIUM"
-        else:
-            risk_level = "HIGH" if prediction == 1 else "LOW"
 
         return {
             "prediction": prediction,
             "label":      "COUNTERFEIT" if prediction == 1 else "GENUINE",
             "confidence": confidence,
-            "risk_level": risk_level,
+            "risk_level": risk_level(proba[1]),
         }
 
     def plot_results(self, X_test, y_test, y_pred, y_proba, save_dir='evaluation'):
@@ -110,7 +102,7 @@ class RandomForestAuthenticator:
         axes[1].legend(facecolor='#161b22', labelcolor='white')
         if self.feature_names:
             importances = pd.Series(
-                self.model.feature_importances_, index=self.feature_names
+                getattr(self.model,"estimator",self.model).feature_importances_, index=self.feature_names
             ).sort_values(ascending=True).tail(12)
             axes[2].barh(importances.index, importances.values, color='#3fb950')
             axes[2].set_title('Top Feature Importances', color='white', fontsize=13)

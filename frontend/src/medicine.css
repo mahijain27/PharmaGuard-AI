@@ -1,0 +1,107 @@
+.bottle-float { position: absolute; width: 29%; height: 59%; left: 44%; top: 13%; z-index: 4; }
+.medicine-bottle { position: relative; width: 100%; height: 100%; transform: rotate(12deg) rotateY(-10deg); transform-style: preserve-3d; filter: drop-shadow(15px 27px 22px #020d15bb); }
+.bottle-cap { position: absolute; top: 0; left: 12%; width: 76%; height: 21%; z-index: 2; border-radius: 15px 15px 9px 9px; background: repeating-linear-gradient(90deg,#5daca6 0%,#bce8de 2%,#d7f0e8 3%,#62a29e 5%,#90c1bb 7%); box-shadow: inset 12px 0 12px #ffffff33,inset -15px 0 18px #123f4c77; }
+.bottle-cap:before { content:""; width: 100%; height: 33%; position:absolute; top:-9%; left:0; border-radius: 50%; background: radial-gradient(ellipse at 35% 20%,#dff9ee,#8bc7bc 75%); border: 1px solid #d6f1ea66; }
+.bottle-neck { position: absolute; left: 20%; top: 19%; height: 12%; width: 60%; background: linear-gradient(90deg,#d4e9dc,#a7d3c7,#456c72); }
+.bottle-body { position: absolute; left: 0; top: 25%; width: 100%; height: 75%; border-radius: 29% 29% 21% 21%/16% 16% 8% 8%; background: linear-gradient(90deg,#7daba9,#effbef 21%,#d8ebe1 40%,#b5d0c7 68%,#3f7777); box-shadow: inset 8px 0 12px #eaffec4d,inset -10px 0 15px #244a526b,inset 0 -10px 12px #133e4f66; overflow: hidden; }
+.bottle-body:after { content:""; position: absolute; top: 5%; left: 11%; width: 12%; height: 90%; border-radius: 50%; background: linear-gradient(90deg,transparent,#ffffff6b,transparent); pointer-events:none; }
+.bottle-label { position: absolute; z-index: 1; top: 27%; left: 0; width: 100%; height: 58%; padding: 9% 10%; background: linear-gradient(90deg,#b6d9cb,#ecf8e7 23%,#e8f7e5 65%,#adc9bd); color: #214f4c; display: flex; flex-direction: column; gap: 6%; justify-content: center; border-block: 1px solid #a2cdbd; }
+.bottle-brand { font-size: clamp(6px,.9vw,12px); font-weight: 700; letter-spacing: .09em; display:flex; align-items:center; gap:5px; }
+.bottle-brand i { height: .8em; width: .8em; background:#389d9a; display:inline-block; border-radius:50%; }
+.bottle-label strong { font-size: clamp(9px,1.22vw,16px); letter-spacing: -.05em; }
+.bottle-label-stripe { display:block; height: 10%; background:linear-gradient(90deg,#2a8179,#57b8aa); border-radius:1px; }
+.bottle-barcode { display:block; height:19%; background:repeating-linear-gradient(90deg,#315e5a 0 2px,transparent 2px 4px,#315e5a 4px 5px,transparent 5px 8px); width:75%; }
+.bottle-caption { font-size: clamp(4px,.55vw,7px); letter-spacing:.04em; }
+.blister-float { position: absolute; width: 36%; height: 54%; top: 24%; left: 15%; z-index: 3; }
+.blister-pack { width: 100%; height: 100%; position: relative; padding: 8% 8%; transform: rotate(-22deg) rotateY(17deg); background: linear-gradient(112deg,#c1d9d5 3%,#729b9e 20%,#e4f2e8 48%,#a2c3bf 75%,#577d85); border: 1px solid #c8f6e0a0; border-radius: 13px; box-shadow: 6px 7px 0 #527478,10px 12px 0 #153b45,15px 28px 35px #020f17a1,inset 0 0 12px #ffffff44; display:flex; flex-direction:column; }
+.blister-pack:before { content:""; position:absolute; inset:2px; border-radius:11px; background: repeating-linear-gradient(45deg,#e9faf20c 0 2px,#2447460a 2px 4px); pointer-events:none; }
+.blister-top { display:flex; justify-content:space-between; color:#355c60; font-size:clamp(6px,.8vw,9px); font-weight:700; letter-spacing:.08em; margin-bottom:8%; }
+.blister-pockets { display:grid; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(4,1fr); gap:6%; flex:1; }
+.blister-pocket { display:grid; place-items:center; border-radius:26px; background:linear-gradient(150deg,#e2f7eb,#88afab); border:1px solid #f1fff277; box-shadow:inset 1px 2px 6px #28626f7a,1px 1px 1px #fff; min-height:0; }
+.blister-pocket i { width:73%; height:73%; border-radius:20px; background:linear-gradient(155deg,#e5faec,#b1d9ce 48%,#77aaa2 100%); box-shadow:1px 3px 5px #2b515999,inset 1px 2px 4px #fff8; position:relative; }
+.blister-pocket i:after { content:""; position:absolute; inset:15% 47%; border-radius:2px; background:#6b9a90aa; transform:rotate(70deg); }
+.blister-bottom { height: 3%; margin-top:8%; background: repeating-linear-gradient(90deg,#547f7f80 0 2px,transparent 2px 5px); }
+.capsule-float { position:absolute; width:31%; aspect-ratio:2.3; z-index:5; }
+.capsule-float-one { left:30%; top:68%; transform:rotate(22deg); }
+.capsule-float-two { left:70%; top:58%; width:22%; transform:rotate(-48deg); }
+.capsule-float-three { left:5%; top:59%; width:19%; transform:rotate(-42deg); }
+.medicine-capsule { display:flex; width:100%; height:100%; aspect-ratio:2.4; border-radius:999px; position:relative; overflow:hidden; box-shadow:7px 17px 20px #021218a0; }
+.capsule-half { width:50%; height:100%; position:relative; }
+.capsule-half-teal { border-radius:999px 0 0 999px; background:linear-gradient(180deg,#9bfbd9 0%,#4bdbb1 16%,#16ae96 42%,#076d73 87%,#074a52 100%); border-right:1px solid #f1fff070; }
+.capsule-half-white { border-radius:0 999px 999px 0; background:linear-gradient(180deg,#ffffff,#e4f4e6 22%,#bedad1 48%,#7fa6a7 90%,#5b8589); }
+.medicine-capsule:after { content:""; position:absolute; top:12%; left:14%; right:14%; height:16%; background:linear-gradient(90deg,transparent,#ffffffa0 18%,#ffffff5a 48%,#fff 72%,transparent); border-radius:50%; filter:blur(2px); }
+.capsule-ivory .capsule-half-teal { background:linear-gradient(180deg,#eafdf7,#b6e4d6 25%,#72aaad 78%,#34636b); }
+.capsule-blue .capsule-half-teal { background:linear-gradient(180deg,#b6ecfa,#5ab7db 25%,#317baf 70%,#244459); }
+
+/* A bounded inspection plate and manually controlled views for the original models. */
+.inspection { border: 1px solid var(--line-strong); background: var(--sheet); min-width: 0; }
+.inspection-head { min-height: 55px; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 0 19px; }
+.inspection-head h2 { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 650; }
+.inspection-head > span { color: var(--quiet); text-align: right; }
+.medicine-scene { height: clamp(285px, 28vw, 403px); position: relative; isolation: isolate; overflow: hidden; perspective: 880px; background-color: #d5d8c9; border-block: 1px solid #a2ad99; }
+.scan-plate { position: absolute; inset: 0; background-image: linear-gradient(#3b593319 1px, transparent 1px), linear-gradient(90deg, #3b593319 1px, transparent 1px); background-size: 28px 28px; }
+.scan-plate::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #f0f0e760, transparent 70%); }
+.scene-ticks { position: absolute; inset: 19px auto 19px 19px; width: 9px; border-left: 1px solid #52634c6e; background: repeating-linear-gradient(180deg, #52634c6e 0 1px, transparent 1px 11px); }
+.scene-register { position: absolute; width: 15px; height: 15px; color: #62715c; }
+.scene-register-tl { inset: 18px auto auto 36px; border-top: 1px solid; border-left: 1px solid; }
+.scene-register-tr { inset: 18px 18px auto auto; border-top: 1px solid; border-right: 1px solid; }
+.scene-register-bl { inset: auto auto 18px 36px; border-bottom: 1px solid; border-left: 1px solid; }
+.scene-register-br { inset: auto 18px 18px auto; border-bottom: 1px solid; border-right: 1px solid; }
+.bottle-float { width: 25%; height: 65%; top: 12%; left: 49%; }
+.blister-float { width: 26%; height: 59%; top: 25%; left: 24%; }
+.capsule-float-one { width: 26%; left: 47%; top: 72%; transform: rotate(-16deg); }
+.capsule-float-two { width: 14%; left: 74%; top: 68%; transform: rotate(39deg); }
+.capsule-float-three { width: 13%; left: 17%; top: 72%; transform: rotate(-18deg); }
+.medicine-bottle, .blister-pack, .capsule-float .medicine-capsule { transition: transform 240ms ease-out; }
+.medicine-bottle { transform: rotate(9deg) rotateY(-11deg); filter: drop-shadow(13px 20px 11px #26342f44); }
+.blister-pack { transform: rotate(-21deg) rotateY(17deg); border-radius: 7px; filter: grayscale(.55); box-shadow: 3px 4px 0 #6f7c77, 6px 7px 0 #536762, 12px 21px 24px #29382d55, inset 0 0 9px #fff6; }
+.bottle-cap { background: repeating-linear-gradient(90deg, #656b58 0%, #a7ad92 2%, #b2b5a4 3%, #646c5b 5%, #9ca68c 7%); }
+.bottle-cap::before { background: radial-gradient(ellipse at 35% 24%, #d3d5bf, #999f85 78%); border-color: #d1d3bb; }
+.bottle-neck { background: linear-gradient(90deg, #cbccb6, #bcc1ae, #687460); }
+.bottle-body { background: linear-gradient(90deg, #9d9e88, #f5f1de 22%, #e2e2cb 45%, #c1c9b3 72%, #78836f); box-shadow: inset 8px 0 12px #ffffee60, inset -10px 0 15px #38433359, inset 0 -10px 12px #55604c6b; }
+.bottle-label { background: linear-gradient(90deg, #c7c9b7, #f5f0de 23%, #eceada 70%, #b7c0aa); border-color: #a7ae95; color: #262f25; }
+.bottle-label-stripe, .bottle-brand i { background: #a13828; }
+.bottle-barcode { background: repeating-linear-gradient(90deg, #3c4636 0 2px, transparent 2px 4px, #3c4636 4px 5px, transparent 5px 8px); }
+.medicine-capsule { box-shadow: 6px 9px 12px #1d302e52; }
+.capsule-half-teal { background: linear-gradient(180deg, #b2bea4, #8fa27c 21%, #637a59 52%, #3b5645 90%); }
+.capsule-half-white { background: linear-gradient(180deg, #fffdf3, #ebe8d8 25%, #d6d5c3 49%, #a0a68f 90%); }
+.capsule-ivory .capsule-half-teal { background: linear-gradient(180deg, #fff7e8, #d8cfb6 36%, #a69f88 85%); }
+.capsule-blue .capsule-half-teal { background: linear-gradient(180deg, #cad3cd, #93a7a1 36%, #687e79 85%); }
+[data-specimen="bottle"] .medicine-bottle { transform: rotate(9deg) rotateY(calc(-11deg + var(--rotation))); }
+[data-specimen="blister"] .blister-pack { transform: rotate(-21deg) rotateY(calc(17deg + var(--rotation))) scale(1.07); }
+[data-specimen="capsules"] .capsule-float-one .medicine-capsule { transform: rotateX(var(--rotation)) rotate(calc(var(--rotation) * .36)) scale(1.08); }
+.specimen-callout { position: absolute; z-index: 7; left: 72%; top: 32%; max-width: 25%; padding: 5px 7px; background: #eef0e4; color: #374639; border: 1px solid #778571; font: 600 10px var(--mono); text-transform: uppercase; }
+.specimen-callout::before { content: ""; position: absolute; top: 50%; right: 100%; width: 14px; border-top: 1px solid #778571; }
+[data-specimen="blister"] .specimen-callout { left: 9%; top: 22%; }
+[data-specimen="capsules"] .specimen-callout { left: 69%; top: 81%; }
+.viewer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.specimen-choices, .viewer-angle { display: flex; align-items: center; }
+.specimen-choices button, .angle-reset { min-height: 45px; border: 0; background: transparent; }
+.specimen-choices button { padding: 0 15px; border-right: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.specimen-choices button[aria-pressed="true"] { background: var(--sage); box-shadow: inset 0 -2px 0 var(--ink); }
+.specimen-choices button:hover, .angle-reset:hover { background: var(--sage); }
+.viewer-angle { gap: 8px; padding-inline: 10px 3px; font: 11px var(--mono); }
+.viewer-angle input { width: 69px; min-height: 30px; accent-color: var(--ink); cursor: ew-resize; }
+.viewer-angle output { min-width: 34px; text-align: right; }
+.angle-reset { min-width: 40px; font: 500 20px var(--body); padding: 0; }
+.inspection-detail { min-height: 65px; padding: 13px 18px; color: var(--quiet); font-size: 13px; line-height: 1.5; }
+@media (max-width: 510px) {
+  .specimen-choices, .viewer-angle { width: 100%; }
+  .specimen-choices button { flex: 1; }
+  .specimen-choices button:last-child { border-right: 0; }
+  .viewer-angle { border-top: 1px solid var(--line); padding-inline: 13px 3px; }
+  .viewer-angle input { flex: 1; }
+  .specimen-callout { font-size: 9px; }
+}
+
+/* Bring the selected surface forward and leave the rest as scale references. */
+.bottle-float, .blister-float, .capsule-float-one { transition: top .28s ease-out, left .28s ease-out, opacity .28s ease-out; }
+[data-specimen="blister"] .blister-float { top: 21%; left: 36%; z-index: 5; }
+[data-specimen="blister"] .bottle-float { left: 60%; opacity: .62; }
+[data-specimen="blister"] .capsule-float-one { left: 59%; top: 76%; z-index: 4; }
+[data-specimen="blister"] .specimen-callout { left: 15%; top: 34%; }
+[data-specimen="blister"] .specimen-callout::before { right: auto; left: 100%; width: 22px; }
+[data-specimen="capsules"] .capsule-float-one { top: 53%; left: 36%; }
+[data-specimen="capsules"] .bottle-float { left: 57%; opacity: .61; }
+[data-specimen="capsules"] .blister-float { top: 20%; left: 19%; opacity: .64; }
+[data-specimen="capsules"] .specimen-callout { left: 60%; top: 64%; }

@@ -1,44 +1,21 @@
-export default function FormField({
-  label, name, type = 'number', value, onChange,
-  step, min, max, hint, disabled, options,
-}) {
-  if (options) {
-    return (
-      <div>
-        <label className="field-label" htmlFor={name}>{label}</label>
-        <select
-          id={name}
-          name={name}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          className="field-input appearance-none"
-        >
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.text}</option>
-          ))}
-        </select>
-        {hint && <p className="mt-1 text-xs text-slate-600 font-mono">{hint}</p>}
-      </div>
-    )
-  }
+import { useId } from 'react'
+
+export default function FormField({ label, name, type = 'number', value, onChange, step, min, max, hint, disabled, options }) {
+  const id = useId()
+  const hintId = hint ? `${id}-hint` : undefined
+  const control = { id, name, value, onChange, disabled, required: true, 'aria-describedby': hintId }
 
   return (
-    <div>
-      <label className="field-label" htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        step={step}
-        min={min}
-        max={max}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className="field-input"
-      />
-      {hint && <p className="mt-1 text-xs text-slate-600 font-mono">{hint}</p>}
+    <div className="form-field">
+      <label htmlFor={id}>{label}</label>
+      {options ? (
+        <select {...control}>
+          {options.map(({ value: optionValue, text }) => <option key={optionValue} value={optionValue}>{text}</option>)}
+        </select>
+      ) : (
+        <input {...control} type={type} step={step} min={min} max={max} />
+      )}
+      {hint && <p id={hintId} className="field-hint">{hint}</p>}
     </div>
   )
 }

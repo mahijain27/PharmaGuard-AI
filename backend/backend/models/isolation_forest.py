@@ -57,32 +57,11 @@ class DistributionAnomalyDetector:
         return preds, scores, auc
 
     def predict_single(self, X_scaled: np.ndarray) -> dict:
-        """
-        API inference method.
-        FIX Bug B: anomaly_score is now a normalised [0.0, 1.0] value where:
-          0.0 = perfectly normal
-          1.0 = maximally anomalous
-        Derived from decision_function:
-          positive decision_function = normal (inlier)
-          negative decision_function = anomalous (outlier)
-        We clip to 0..1 using a sigmoid-style transform so the frontend
-        always gets a clean, positive, interpretable number.
-        """
-        raw_score  = float(self.model.decision_function(X_scaled)[0])
-        prediction = int(self.predict(X_scaled)[0])
-
-        # Normalise: sigmoid on negated score so anomaly -> 1, normal -> 0
-        # score_normalised = 1 / (1 + exp(raw_score * 10))
-        # But simpler: clip(-raw / 0.5, 0, 1) gives clean 0..1 range
-        # Raw values seen in testing: normal ~+0.3, anomaly ~-0.1 to -0.5
-        anomaly_score = round(float(np.clip(-raw_score / 0.5, 0.0, 1.0)), 4)
-
-        if anomaly_score < 0.2:
-            risk_level = "LOW"
-        elif anomaly_score < 0.5:
-            risk_level = "MEDIUM"
-        else:
-            risk_level = "HIGH"
+        # Monotone severity transform, not a calibrated probability.
+        raw = float(self.model.decision_function(X_scaled)[0])
+        prediction = int(raw < 0)
+        anomaly_score = round(float(1 / (1 + np.exp(10 * raw))), 4)
+        risk_level = "HIGH" if prediction else ("MEDIUM" if raw < 0.1 else "LOW")
 
         return {
             "prediction":   prediction,

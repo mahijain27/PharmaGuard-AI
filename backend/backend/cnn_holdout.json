@@ -1,0 +1,92 @@
+{
+  "source": "synthetic templates",
+  "calibration_seed": 46,
+  "calibration_rows": 100,
+  "test_seed": 47,
+  "uncalibrated": {
+    "brier": 0.2527196125163613,
+    "rows": 100,
+    "confusion_matrix": [
+      [
+        50,
+        0
+      ],
+      [
+        50,
+        0
+      ]
+    ],
+    "classification": {
+      "0": {
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1-score": 0.6666666666666666,
+        "support": 50.0
+      },
+      "1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 50.0
+      },
+      "accuracy": 0.5,
+      "macro avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1-score": 0.3333333333333333,
+        "support": 100.0
+      },
+      "weighted avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1-score": 0.33333333333333326,
+        "support": 100.0
+      }
+    },
+    "roc_auc": 1.0,
+    "average_precision": 1.0
+  },
+  "calibrated": {
+    "brier": 0.0013283532129441862,
+    "rows": 100,
+    "confusion_matrix": [
+      [
+        50,
+        0
+      ],
+      [
+        0,
+        50
+      ]
+    ],
+    "classification": {
+      "0": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 50.0
+      },
+      "1": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 50.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 100.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 100.0
+      }
+    },
+    "roc_auc": 1.0,
+    "average_precision": 1.0
+  }
+}

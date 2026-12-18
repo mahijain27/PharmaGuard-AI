@@ -23,7 +23,7 @@ class BatchRequest(BaseModel):
     price_deviation_pct:       float = Field(..., ge=-100, le=100,  description="% price deviation from market (negative = cheaper)", json_schema_extra={"example": -2.5})
     reorder_frequency:         int   = Field(..., ge=1,    le=200,  description="Reorder frequency count",                        json_schema_extra={"example": 28})
     lot_number_format_valid:   int   = Field(..., ge=0,    le=1,    description="Lot number format valid: 0 or 1",                 json_schema_extra={"example": 1})
-    regulatory_approval_code:  int   = Field(..., ge=1,    le=9999, description="Regulatory code (genuine: 1000-9999)",            json_schema_extra={"example": 4521})
+    regulatory_approval_code:  int   = Field(..., ge=1,    le=9999, description="Regulatory approval code",            json_schema_extra={"example": 4521})
 
     # FIX Bug 3: Pydantic v2 uses @field_validator with mode='after'
     @field_validator(
@@ -58,7 +58,7 @@ class BatchResponse(BaseModel):
 # ─────────────────────────────────────────────────────────────
 #  TRANSACTION (Isolation Forest) — Request
 # ─────────────────────────────────────────────────────────────
-class TransactionRequest(BaseModel):
+class TransactionRequest(BaseModel, allow_inf_nan=False):
     order_quantity:         float = Field(..., ge=0,   description="Units ordered",                    json_schema_extra={"example": 480.0})
     delivery_time_hours:    float = Field(..., ge=0,   description="Delivery time in hours",           json_schema_extra={"example": 22.5})
     invoice_amount_usd:     float = Field(..., ge=0,   description="Invoice value in USD",             json_schema_extra={"example": 9800.0})
