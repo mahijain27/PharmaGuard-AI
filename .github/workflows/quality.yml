@@ -26,6 +26,8 @@ jobs:
           python -m pytest -q
       - name: Check frontend
         working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: |
           npm ci
           npm run lint

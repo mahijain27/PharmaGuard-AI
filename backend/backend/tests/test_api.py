@@ -88,10 +88,10 @@ def test_score_semantics():
     )
 
 
-def test_wrong_preprocessor_degrades_health(monkeypatch):
+def test_wrong_pipeline_degrades_health(monkeypatch):
     from api.utils import loader
 
-    monkeypatch.setattr(loader, "IMPUTER_CLASS_PATH", loader.SCALER_ANOM_PATH)
+    monkeypatch.setattr(loader, "RF_PIPELINE_PATH", loader.ISO_PIPELINE_PATH)
     with TestClient(app) as client:
         info = client.get("/api/health").json()
         assert info["status"] == "degraded"

@@ -12,7 +12,7 @@ uvicorn api.app:app
 
 ## Reproducing the report
 
-Training replaces the six trusted joblib files in `trained_models/`. Keep each model together with its corresponding imputer and scaler. Restart the API after training. Never load untrusted pickle files. Inspect the generated CSVs, plots and `evaluation/report.json`. Compare it with [the committed reference](holdout.json) before updating any artifacts. The tests check input validity, split statistics, request behavior, risk ordering and class mapping. They impose no minimum accuracy.
+Training publishes two trusted joblib pipeline files in `trained_models/`. Each file contains one forest and its fitted imputer and scaler. The pipeline is published in one replacement so an interrupted write leaves the previous file available. Restart the API after training. Existing checkouts with individual forest and preprocessing files can update to the shipped pipelines or run `python main.py --no-cnn` to regenerate them. Never load untrusted pickle files. Inspect the generated CSVs, plots and `evaluation/report.json`. Compare it with [the committed reference](holdout.json) before updating any artifacts. The tests check input validity, split statistics, request behavior, risk ordering and class mapping. They impose no minimum accuracy.
 
 The batch generator uses seed 42. Both classes can have intact packaging, known suppliers and the same range of approval codes. The transaction generator uses seed 43. Anomalies vary in volume, delays or returns. These are assumptions for a simulation. Class prevalence, cost per unit (invoice divided by quantity floored at one), trust weights and risk thresholds need external validation.
 

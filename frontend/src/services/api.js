@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const BASE_URL = import.meta.env.VITE_API_URL || '/'
 
 const client = axios.create({
   baseURL: BASE_URL,
@@ -20,7 +20,7 @@ client.interceptors.response.use(
       validationMessage ||
       err.response?.data?.message ||
       (err.code === 'ECONNABORTED' ? 'Request timed out. Is the backend running?' : null) ||
-      (err.code === 'ERR_NETWORK' ? 'Cannot reach the API server. Check that the backend is running on ' + BASE_URL : null) ||
+      (err.code === 'ERR_NETWORK' ? 'Cannot reach the API server. Check the backend and API URL.' : null) ||
       err.message ||
       'An unexpected error occurred.'
     return Promise.reject(new Error(message))

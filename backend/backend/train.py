@@ -22,6 +22,7 @@ TRAINED_DIR = os.path.join(ROOT, "trained_models")
 
 
 from data.generate_dataset import generate_supply_chain_data, generate_anomaly_data
+from models.artifacts import BATCH_PIPELINE, TRANSACTION_PIPELINE, save_pipeline
 from models.random_forest import RandomForestAuthenticator
 from models.isolation_forest import DistributionAnomalyDetector
 from models.cnn_model import generate_packaging_images, train_cnn, TF_AVAILABLE
@@ -114,8 +115,6 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
     anomaly_df = generate_anomaly_data(n_samples=1500)
 
     # ── Step 2: Preprocessing ────────────────────────────────────
-    # FIX Bug 4: use TWO separate PharmaPreprocessor instances
-    # so each gets its own imputer that gets saved to its own file.
     print("\n[2/4] Preprocessing (classification pipeline)...")
     from preprocessing.feature_engineering import PharmaPreprocessor
 
@@ -155,13 +154,17 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
         best.steps[1][1],
         best.steps[2][1],
     )
-    prep_class.save_classification()
     rf.feature_names = features
     rf.model = CalibratedClassifierCV(FrozenEstimator(forest), method="sigmoid")
     rf.model.fit(best[:-1].transform(cal), cal_target)
     X_test = best[:-1].transform(X_test)
     y_pred_rf, y_proba_rf, acc_rf, auc_rf = rf.evaluate(X_test, y_test)
-    rf.save(path=os.path.join(TRAINED_DIR, "random_forest_model.pkl"))
+    save_pipeline(
+        Path(TRAINED_DIR) / BATCH_PIPELINE,
+        model=rf.model,
+        imputer=prep_class.imputer_class,
+        scaler=prep_class.scaler,
+    )
 
     # ── Step 4: Isolation Forest ──────────────────────────────────
     print("\n[4/4] Training Isolation Forest...")
@@ -172,7 +175,12 @@ def run_pipeline(run_cnn=True, cnn_epochs=15):
         candidates[fraction] = (score, candidate)
     _, detector = max(candidates.values(), key=lambda item: item[0])
     preds_iso, scores_iso, auc_iso = detector.evaluate(X_holdout, anom_labels)
-    detector.save(path=os.path.join(TRAINED_DIR, "isolation_forest_model.pkl"))
+    save_pipeline(
+        Path(TRAINED_DIR) / TRANSACTION_PIPELINE,
+        model=detector.model,
+        imputer=prep_anom.imputer_anom,
+        scaler=prep_anom.minmax_scaler,
+    )
 
     report = dict(
         source="synthetic",

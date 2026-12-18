@@ -1,6 +1,6 @@
 # PharmaGuard AI
 
-ML-powered pharmaceutical authenticity verification and supply chain anomaly detection — FastAPI backend + React/Vite/Tailwind frontend.
+ML-powered pharmaceutical authenticity verification and supply chain anomaly detection — FastAPI backend + React/Vite frontend.
 
 PharmaGuard AI runs supply chain metadata and distribution transaction records through trained classifiers to flag counterfeit drug batches and anomalous transactions, with full feature-level transparency on every verdict.
 
@@ -87,7 +87,7 @@ npm run dev
 ```
 
 - App: `http://localhost:5173`
-- `vite.config.js` proxies `/api/*` to `http://localhost:8000`, so the backend must be running.
+- `vite.config.js` proxies `/api/*` to `http://127.0.0.1:8000`, so the backend must be running.
 
 ---
 
@@ -166,7 +166,7 @@ GitHub Actions tests the shipped and regenerated artifacts, lints and builds the
 ## Deployment
 
 - **Backend**: Dockerfile included. Deploy to Render, Railway, or any container host. Set `ALLOWED_ORIGINS` env var to your frontend's domain (comma-separated) — required for CORS with credentials.
-- **Frontend**: `npm run build` → deploy `dist/` to Vercel/Netlify. Set `VITE_API_URL` in `.env.production` to your deployed backend URL.
+- **Frontend** — Build with `npm run build` and serve `dist/`. The default uses the frontend origin. Route `/api/*` to FastAPI and serve `index.html` for frontend routes such as `/verify`. If the API has its own origin, set `VITE_API_URL` to that origin at build time. For tagged builds on GitHub, set the repository Actions variable `VITE_API_URL` before creating the tag.
 
 ---
 
@@ -174,12 +174,12 @@ GitHub Actions tests the shipped and regenerated artifacts, lints and builds the
 
 **Backend**: FastAPI, scikit-learn (Random Forest, Isolation Forest), TensorFlow/Keras (optional CNN), Pydantic v2, joblib, Pillow
 
-**Frontend**: React 18, Vite, Tailwind CSS, React Router, Axios
+**Frontend**: React 18, Vite, CSS, React Router, Axios
 
 ---
 
 ## Notes
 
-- All model artifacts are gitignored — run `train.py` after cloning to regenerate them.
+- Two versioned forest pipelines ship with the repository. Run `python main.py --no-cnn` to regenerate them.
 - Prediction history is client-side only (`localStorage`, max 200 entries) — clearing browser data clears history.
 - This project is for research and validation purposes; models are trained on synthetic data.

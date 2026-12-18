@@ -1,25 +1,9 @@
-"""
-Preprocessing & Feature Engineering
-All paths are absolute — no os.chdir dependency.
-Separate imputers for classification and anomaly pipelines.
-"""
+"""Feature engineering shared by model training and inference."""
 
 import pandas as pd
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
-import joblib
-import os
-
-# Absolute paths — always resolve relative to this file's location, never CWD
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_BACKEND_DIR = os.path.dirname(_THIS_DIR)
-_MODELS_DIR = os.path.join(_BACKEND_DIR, "trained_models")
-
-SCALER_CLASS_PATH = os.path.join(_MODELS_DIR, "scaler_classification.pkl")
-IMPUTER_CLASS_PATH = os.path.join(_MODELS_DIR, "imputer_classification.pkl")
-SCALER_ANOM_PATH = os.path.join(_MODELS_DIR, "scaler_anomaly.pkl")
-IMPUTER_ANOM_PATH = os.path.join(_MODELS_DIR, "imputer_anomaly.pkl")
 
 # Column order must match exactly what was used during training
 BATCH_FEATURE_ORDER = [
@@ -101,10 +85,6 @@ class PharmaPreprocessor:
         )
         return train, test, y_train, y_test, self.feature_columns
 
-    def save_classification(self):
-        joblib.dump(self.scaler, SCALER_CLASS_PATH)
-        joblib.dump(self.imputer_class, IMPUTER_CLASS_PATH)
-
     # ─────────────────────────────────────────────
     #  Anomaly Detection Pipeline
     # ─────────────────────────────────────────────
@@ -139,11 +119,6 @@ class PharmaPreprocessor:
         )
         self.validation = self.minmax_scaler.transform(self.imputer_anom.transform(val))
         X_test = self.minmax_scaler.transform(self.imputer_anom.transform(test))
-        os.makedirs(_MODELS_DIR, exist_ok=True)
-        joblib.dump(self.minmax_scaler, SCALER_ANOM_PATH)
-        joblib.dump(self.imputer_anom, IMPUTER_ANOM_PATH)
-        print(f"    [✓] Saved scaler + imputer (anomaly) -> trained_models/")
-
         return X_train, X_test, y_test, TRANSACTION_FEATURE_ORDER
 
     # ─────────────────────────────────────────────
